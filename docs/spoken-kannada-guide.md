@@ -56,6 +56,18 @@ Full transcript is kept privately in `private/` (git-ignored), not in this publi
 5. **Sarvam tidies speech even in verbatim mode** (it wrote "aaru", "ondu", "aagideyalla" for Vinay's "aar", "ond", "aathyalla"). Use it to understand, not to learn style; Vinay's ear is final.
 5. When unsure of a spoken form, prefer the one in this guide.
 
+## Verb endings: talk to her as "nee" (draft by Claude, 27 Nov; Vinay to check)
+Stranger forms hide in verb endings, not just in "neevu". **Every verb said to her uses the singular family ending**, never the plural/respectful one. This applies to every verb, not only the ones listed.
+
+| Kind | Family (say) | Stranger (never) |
+|---|---|---|
+| Asking her ("will you…?") | ಹೇಳ್ತೀಯಾ, ಮಾಡ್ತೀಯಾ, ಬರ್ತೀಯಾ | ಹೇಳ್ತೀರಾ, ಮಾಡ್ತೀರಾ, ಬರ್ತೀರಾ |
+| Asking her ("did you…?") | ತಗೊಂಡ್ಯಾ, ತಿಂದ್ಯಾ, ನೋಡಿದ್ಯಾ | ತಗೊಂಡ್ರಾ, ತಿಂದ್ರಾ, ನೋಡಿದ್ರಾ |
+| Telling her to do something | ಹೇಳು, ಓದು, ನೋಡು, ಮಾಡು, ತಗೋ, ಇಟ್ಕೋ, ಹಿಡ್ಕೊಂಡಿರು | ಹೇಳಿ, ಓದಿ, ನೋಡಿ, ಮಾಡಿ, ತಗೊಳ್ಳಿ, ಇಟ್ಕೊಳ್ಳಿ, ಹಿಡ್ಕೊಂಡಿರಿ |
+| How she is | ಚೆನ್ನಾಗಿದ್ದೀಯಾ? | ಚೆನ್ನಾಗಿದ್ದೀರಾ? |
+
+Note: "ನೋಡಿದ್ರಾ" / "ತಗೊಂಡ್ರಾ" are fine when talking **about** someone else ("ಡಾಕ್ಟ್ರು ನೋಡಿದ್ರಾ?" = did the doctor see?). The rule is only for verbs said **to her**.
+
 ## Never say (Vinay's list; add to it)
 | Don't say | Why | Say instead |
 |---|---|---|
@@ -64,6 +76,25 @@ Full transcript is kept privately in `private/` (git-ignored), not in this publi
 | neevu, nodi, heli | sounds like a stranger | nin, nodu, helu |
 | baala | too raw | tumba |
 | "-aithi" forms | Gulbarga-side, not how the family speaks | aagide / Bengaluru forms |
+
+## Auto-fix (read by the Dost server at startup)
+Whole words only, swapped instantly before Dost speaks. Only words that are wrong in **every** sentence go here: "ನೋಡಿ" and "ಹೇಳಿ" are left out because they also mean "having seen / having said" ("ಚೀಟಿ ನೋಡಿ ಹೇಳು"), and swapping them broke sentences (26 Nov). `(drop)` removes the word. Edit this table to change what the server fixes; a broken row stops the server with a message.
+
+| Wrong | Right | Why |
+|---|---|---|
+| ದಯವಿಟ್ಟು | (drop) | formal "please", a stranger's word |
+| ನೀವು | ನೀನು | neevu → nin |
+| ನಿಮಗೆ | ನಿಂಗೆ | nimage → ninge |
+| ನಿಮ್ಮ | ನಿನ್ನ | nimma → ninna |
+| ನನಗೆ | ನಂಗೆ | written → spoken |
+| ಅಥವಾ | ಇಲ್ಲಾ | bookish "or" |
+| ಹೇಳ್ | ಹೇಳು | clipped "hel" sounds rude |
+| ತೆಗೆದುಕೊಳ್ಳಿ | ತಗೋ | stranger form |
+| ತಗೊಳ್ಳಿ | ತಗೋ | stranger form |
+| ಮಾಡೋಗೆ | ಮಾಡು | "-oge": elder-to-younger |
+| ಹೋಗೋಗೆ | ಹೋಗು | "-oge": elder-to-younger |
+| ಬಾಳ | ತುಂಬ | baala: too raw |
+| ಆಗೈತಿ | ಆಗಿದೆ | Gulbarga-side "-aithi" |
 
 ## Open questions for Vinay
 - Does Gangamma speak Bengaluru Kannada, or a different regional variety (e.g. from her home town)? The slang differs by region.

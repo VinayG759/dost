@@ -1,0 +1,26 @@
+# Technical settings for the Dost voice server (decision 30: nothing hardcoded).
+# Change a value, restart the server. Keys stay in .env, never here.
+
+[llm]
+model = "claude-haiku-5-5"
+# "disabled": first word in ~0.6 s instead of 2.5-4.7 s (probe, 26 Nov).
+thinking = "disabled"
+
+[stt]
+model = "saaras:v4"
+
+[tts]
+# Decision 29: Vinay picked this voice by ear, 27 Nov.
+model = "bulbul:v4-flash"
+voice = "chaitra_kn_conversation"
+pace = 1.0
+
+[turns]
+# Seconds of voice before it counts as speech. A quick "haa" / "hmm" while
+# Dost is talking stays under this and doesn't interrupt (decision 28).
+speech_start_secs = 0.35
+
+[files]
+# Paths are relative to this file.
+prompt = "dost-prompt.md"
+profile = "profile.toml"

@@ -1,0 +1,26 @@
+# Who Dost is talking to. One profile per user; nothing about her is in the code.
+
+[user]
+# What Dost calls her (decision 4e).
+call_her = "Ajji"
+city = "Bengaluru"
+# Sarvam language code for speech in and out.
+language = "kn-IN"
+language_name = "Kannada"
+
+[family]
+# Who's who, so Dost can talk about them naturally.
+members = ["Vinay (grandson)"]
+
+[style]
+# How Dost talks in this language. Paths are relative to this file.
+guide = "../docs/spoken-kannada-guide.md"
+# Sections of the guide given to the model as its style rules.
+guide_sections = [
+  "Standard (written) → spoken (how she says it)",
+  "Rules for the AI (to go into Dost's instructions)",
+  "Verb endings: talk to her as \"nee\" (draft by Claude, 27 Nov; Vinay to check)",
+  "Never say (Vinay's list; add to it)",
+]
+# Section the server uses for instant word swaps before speaking.
+autofix_section = "Auto-fix (read by the Dost server at startup)"

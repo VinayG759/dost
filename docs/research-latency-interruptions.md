@@ -138,3 +138,12 @@ Result: a table of real numbers that picks the architecture for us.
 - Gemini Live: [Google docs](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/live-api), [language list](https://firebase.google.com/docs/ai-logic/live-api/limits-and-specs), [latency in long sessions](https://discuss.ai.google.dev/t/gemini-live-api-native-audio-response-latency-gradually-increases-during-long-sessions/115508)
 - Truncating after interruption: [OpenAI forum](https://community.openai.com/t/realtime-api-interruptions-dont-properly-trim-the-transcript/1000703), [Agents SDK PR](https://github.com/openai/openai-agents-python/pull/4122)
 - Echo on Android: [Android pre-processing docs](https://source.android.com/devices/audio/implement-pre-processing), [Samsung self-talking issue](https://community.openai.com/t/samsung-device-echo-self-talking-issue-with-websockets-and-voice-communication/1374490), [Coval on echo](https://www.coval.dev/blog/voice-ai-echo-cancellation)
+
+---
+
+## Measured on Vinay's laptop (26–27 Nov 2026)
+First real numbers, Kannada, laptop browser (not a phone yet). Delay = her last word → Dost's first sound.
+- **Typical total: 1.7–1.9 s** (target 0.8 s). Worst seen: 4.5 s, when Smart Turn waited 2.8 s through a pause.
+- Breakdown of a typical turn: silence wait 0.2 s, Sarvam speech-to-text 0.15–0.3 s, turn detection 0.04–0.1 s, **Claude Haiku 5.5 first words 0.7–0.77 s**, Sarvam voice first audio 0.4–0.65 s.
+- **Claude's thinking must be off for live talk:** with Pipecat's default (thinking on, effort low) the first word took 2.5–4.7 s; off, 0.57–0.81 s. Thinking off made Claude slip into stranger forms ("neevu", "dayavittu", "-eera" endings); the style guide's verb-endings section plus the auto-fix table catch them.
+- Sarvam's live speech-to-text heard Claude's own Kannada back almost word for word.

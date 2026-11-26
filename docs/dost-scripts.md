@@ -28,7 +28,7 @@ Everything Dost says in the core flows, written in natural, polite **Bengaluru s
 | Situation | Dost says | Meaning | Type |
 |---|---|---|---|
 | Reminder opens | Ajji, oota aaytha? | Ajji, have you eaten? | F |
-| She has eaten | Ivaaga maatre tagobeku. Ond sari torsu, naanu helthini. | Now you need to take the tablet. Show me once, I'll tell you | F |
+| She has eaten | Ivaaga maatre tagobeku. Nang torsu, naan helthini. | Now you need to take the tablet. Show me, I'll tell you (Vinay, 27 Nov: not "ond sari torsu") | F |
 | Guide to the right one | ___ ideyalla, adu. ___ tago. | The ___ one (e.g. "table mele blue colour", "balagaiyalli"), that one. Take the ___ one | T |
 | Not eaten yet | Sari, ippatthu nimisha aadmele matte kelthini. | OK, I'll ask again in 20 minutes | F |
 | She shows a tablet | Ond nimisha, nodthini. | One minute, let me see | F |
