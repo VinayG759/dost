@@ -118,13 +118,24 @@ Word limits for Activities 2 and 3 are only "proposed" so far.
 - **Finale: 13 Dec, Scaler campus, Electronic City, Bengaluru.**
 - Late Round 1 submissions accepted until Monday night.
 
-## Round 2: The build (online), 27–29 Nov
+## Round 2: The build (online), 27–30 Nov (brief from the dashboard, 27 Nov)
 
-- One problem statement for everyone, rooted in a real Indian need, released 27 Nov.
-- Build the answer by voice, as a team.
-- The submission format and judging criteria will be published when the round opens.
-- Shortlist announced 2 Dec.
-- **Preparation idea:** build a reusable voice pipeline in advance (speech → language detection → action, in Indian languages), so the 3 days go on the problem rather than the plumbing.
+**Brief:** "Build a working **voice-first** prototype for India. One core flow that works end to end. Not a full product." The main task is done **by speaking**: take something people in India do today by **typing, tapping or filling forms**, and make it work by voice. Pick one theme, then a real problem in it. **Extend the Round 1 idea or start a new one.**
+
+**Themes (pick one):** Public infrastructure and civic services · Healthcare access · Inclusive education · Livelihoods and small business · Everyday access for all.
+
+**Deadline: 30 Nov, 11:59 pm. Submit only once.** Keep everything public and working **until 2 Dec**; their team tests each link to decide results. The full version gets built at the finale.
+
+**Submit (3 required + 1 optional):**
+1. **Code on GitHub**, public. They start the app from this code; if it doesn't start, the build can't move ahead.
+   - A **`docker-compose.yml`** so the app starts with one command.
+   - The app must **start and show its main screen without any secret keys**. They add no keys. A feature that needs one can show a **"key not set"** message.
+   - **Own code written during the hackathon, about 300 lines or more.** A starter template with small changes fails.
+2. **YouTube demo**, public or unlisted, **3 minutes or less**, showing the product working.
+3. **Pitch deck (PDF)**, max 10 MB. **They read the words, not the pictures**, so key points must be text. Cover: (1) problem and solution: who has it, how the product solves it; (2) who it's for: users and how many; (3) **what it depends on: voice tools, AI models, other services, and what happens if they get costly or stop working**; (4) launch plan: first users and growth.
+4. **Live link (optional):** small bonus if it works; never counts against you. Self-hosted.
+
+**Form fields:** extension of Round 1 idea / new idea; project name; theme; state; the links; the PDF; checkboxes (repo public and starts without keys, video public/unlisted, deck is PDF, read the build instructions).
 
 ## Round 3: Finale (on campus), 13 Dec
 
