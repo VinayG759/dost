@@ -44,5 +44,10 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 ## Business
 24. **Whoever cares for the user pays**: children for parents, the user if they work, parents for a blind child, the home for old-age home residents.
 
+## Voice engine
+26. **A small server sits between the phone and the AI services** (26 Nov, Vinay chose option B). The phone streams Ajji's voice to our server; only the server holds the Sarvam and Claude keys, calls them, and runs the word-swap table and never-say list (4c) before Dost speaks. Keys never go inside the app. Built and tested on the laptop first.
+27. **Everything is live and streamed** (26 Nov): her speech becomes text *while* she speaks, goes to Claude the moment she finishes, and Claude's reply becomes voice sentence by sentence as it is written. Target: under 0.8 s from her last word to Dost's first sound (see `research-latency-interruptions.md`).
+28. **Interruptions are handled properly and Dost never gets confused** (26 Nov): when she talks over Dost, it stops at once, drops the rest of its reply, remembers only what she actually heard, and answers what she just said. "Haa", "hmm", "houdu", the TV and other people don't count as interruptions. A medicine instruction cut off halfway is repeated in full.
+
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).
