@@ -2,7 +2,16 @@ from register import fix_register
 
 
 def test_neevu_becomes_family_form():
-    assert fix_register("ಹಾಗಾಗಿ ನೀವು ಚೀಟಿ ನೋಡಿ.") == "ಹಾಗಾಗಿ ನೀನು ಚೀಟಿ ನೋಡು."
+    assert fix_register("ನೀವು ಊಟ ಮಾಡಿ.") == "ನೀನು ಊಟ ಮಾಡಿ."
+
+
+def test_nodi_meaning_having_seen_is_kept():
+    # 26 Nov bug: "ಚೀಟಿ ನೋಡಿ ಹೇಳು" (look and tell me) became "ಚೀಟಿ ನೋಡು ಹೇಳು"
+    assert fix_register("ಚೀಟಿ ನೋಡಿ ಹೇಳು.") == "ಚೀಟಿ ನೋಡಿ ಹೇಳು."
+
+
+def test_bookish_or_and_nanage_become_spoken():
+    assert fix_register("ನನಗೆ ಚೀಟಿ ಅಥವಾ ಬಾಕ್ಸ್ ತೋರ್ಸು") == "ನಂಗೆ ಚೀಟಿ ಇಲ್ಲಾ ಬಾಕ್ಸ್ ತೋರ್ಸು"
 
 
 def test_dayavittu_is_dropped():

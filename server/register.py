@@ -19,8 +19,11 @@ SWAPS = [
     ("ನೀವು", "ನೀನು"),  # neevu -> nin(u)
     ("ನಿಮಗೆ", "ನಿಂಗೆ"),  # nimage -> ninge
     ("ನಿಮ್ಮ", "ನಿನ್ನ"),  # nimma -> ninna
-    ("ನೋಡಿ", "ನೋಡು"),  # nodi -> nodu
-    ("ಹೇಳಿ", "ಹೇಳು"),  # heli -> helu
+    # "ನೋಡಿ" / "ಹೇಳಿ" are NOT swapped: they also mean "having seen / having
+    # said" ("ಚೀಟಿ ನೋಡಿ ಹೇಳು"), and swapping broke those sentences (26 Nov test).
+    # The prompt handles them instead.
+    ("ನನಗೆ", "ನಂಗೆ"),  # nanage -> nange (written -> spoken)
+    ("ಅಥವಾ", "ಇಲ್ಲಾ"),  # athava (bookish "or") -> illa
     ("ಹೇಳ್", "ಹೇಳು"),  # clipped "hel" sounds rude
     ("ತೆಗೆದುಕೊಳ್ಳಿ", "ತಗೋ"),  # tegedukolli -> tago
     ("ತಗೊಳ್ಳಿ", "ತಗೋ"),  # tagolli -> tago
