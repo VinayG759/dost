@@ -12,3 +12,7 @@
 
 # private notes (family data)
 private/
+
+# server python environment
+server/.venv/
+__pycache__/
