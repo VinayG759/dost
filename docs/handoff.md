@@ -25,6 +25,6 @@ STATUS: taken over 26 Nov 2026
 - ~~An LLM key~~ Done 26 Nov: ANTHROPIC_API_KEY in `.env`, verified (models list works; claude-opus-5-5, sonnet-5-5, haiku-5-5 available). Billing/credits not yet tested with a real request.
 - An Android phone for testing (Expo Go app), or Android Studio for an emulator.
 - **Architecture decision:** does the live voice loop run on a small server the phone streams to, or does the phone call the services directly? Explain the trade-off first.
-- Script review in `dost-scripts.md`, especially Claude-written family forms: iddya, malko, alladsbeda, heLidde.
+- ~~Script review~~ Done 26 Nov: Vinay approved `dost-scripts.md`, family forms included.
 - Open answers: "aagaithe" (Bengaluru "aagaite", or misheard?); drop Dost's "not taking tablets properly" guess?; is "Ravi" the son's real name?
 - Uncommitted docs: masterclass notes, guide, scripts, decisions, research-spoken-register, `.gitignore`, this handoff.

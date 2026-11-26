@@ -2,7 +2,7 @@
 
 Everything Dost says in the core flows, written in natural, polite **Bengaluru spoken Kannada** (romanised here; stored and spoken in Kannada script).
 
-**Status: DRAFT. Partly updated from Vinay's own scene recording (26 Nov): "Ajji", "ivaaga", "torsu", "tago". Vinay must check every line** for naturalness and politeness before anything is recorded. Rules: `spoken-kannada-guide.md` (spoken forms, respectful to elders, never "-oge" commands or Gulbarga "-aithi").
+**Status: CHECKED by Vinay (26 Nov), including the family forms iddya, malko, alladsbeda, heLidde. Built from his own scene recording: "Ajji", "ivaaga", "torsu", "tago".** New lines still need his check before they are recorded. Rules: `spoken-kannada-guide.md` (spoken forms, respectful to elders, never "-oge" commands or Gulbarga "-aithi").
 
 **Types:**
 - **F = fixed:** recorded once in advance, plays instantly.
