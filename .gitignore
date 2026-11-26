@@ -1,0 +1,14 @@
+# secrets
+.env
+.env.*
+
+# voice recordings (private, never public)
+*.mpeg
+*.mp3
+*.m4a
+*.wav
+*.ogg
+*.opus
+
+# private notes (family data)
+private/

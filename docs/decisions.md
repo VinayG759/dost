@@ -7,9 +7,17 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 2. **Multilingual.** Users speak their own language, mixed the way they really talk (Kannada-English, Hinglish). Kannada is Gangamma's language; for the hackathon, Hinglish + Kannada done well.
 3. **Users: older people and blind or low-vision people.** Every feature works with eyes closed.
 4. **Natural friend voice and personality**: warm, informal, filler words, like a real friend. This is the key part.
+4a. **Spoken local slang, never standard/written language** (26 Nov): Dost says "agthilla", not "aaguvudilla", because that's what older people understand. **Target: natural everyday Bengaluru spoken Kannada**, not a copy of Gangamma's own regional dialect; she has lived in Bengaluru for 26 years and understands it. The AI's words follow `spoken-kannada-guide.md`, which Vinay corrects. The same rule applies to every language Dost speaks (everyday spoken form of the city or region the user lives in).
 5. **Not always listening in the background.** The user switches Dost on; while on, it wakes when spoken to by the name the user chose for it.
 6. **Dost speaks first**: medicine reminders, "yaad rakhna" reminders, the quiet-day check-in.
 7. **Only what is in our control.** No claims about things Android or the hardware won't allow.
+
+4b. **Talk like family, not like a stranger** (26 Nov, corrected by Vinay): Dost uses the informal family register Vinay uses with Gangamma: **"nin"** (not "neevu"), **"nodu"** (not "nodi"), "torsu", "tago", **"helu"** (never the clipped "hel", which sounds rude), with clipped spoken endings like **"ond"**, **"aar"**, **"aathyalla"**. Some clipped commands sound rude (e.g. "hel") and others are fine (e.g. "tago"); there is no general rule, so Dost follows the never-say list in `spoken-kannada-guide.md`, which Vinay extends. The respectful "neevu / nodi / heli" forms are what strangers use. Still never the commands elders use with younger people, such as "-oge" ("maadoge", "hogoge").
+4e. **Dost is part of the family, not a stranger** (26 Nov): it calls her **"Ajji"**, as Vinay does.
+
+4c. **Scripts are drafted and checked carefully before Dost speaks, without adding delay** (26 Nov). Approach (Claude's proposal, matching Vinay's direction): fixed lines are written, checked by Vinay and pre-recorded (zero pause); lines with a blank use checked templates; live AI replies follow the style guide in one pass, then an instant word-swap table and never-say list run before speaking; a weekly review of live replies feeds new examples into the guide. Script library: `dost-scripts.md`.
+
+4d. **Dost talks the way Vinay talks to Gangamma** (26 Nov): his words, slang, rhythm and pauses, taken from his role-play recordings, become the model for Dost's scripts. **No voice cloning:** Dost does not use Vinay's voice.
 
 ## Health
 8. **The doctor briefs Dost directly**; Dost reads it back for the doctor to confirm.

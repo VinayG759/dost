@@ -112,6 +112,12 @@ Word limits for Activities 2 and 3 are only "proposed" so far.
 - **Submitted 14 Nov 2026** (`prompt-submission.txt`, 788 words, checked against `decisions.md`). Quality check result: not yet recorded.
 - An AI quality check reads it on submit and gives feedback; edit and resubmit if it needs changes.
 
+### Updated dates (from the masterclass, ~25 Nov; see `masterclass-notes.md`)
+- **Round 2: opens Fri 27 Nov, closes Mon 30 Nov end of day** (not 29 Nov).
+- **Results: 3 Dec** (not 2 Dec).
+- **Finale: 13 Dec, Scaler campus, Electronic City, Bengaluru.**
+- Late Round 1 submissions accepted until Monday night.
+
 ## Round 2: The build (online), 27–29 Nov
 
 - One problem statement for everyone, rooted in a real Indian need, released 27 Nov.

@@ -1,29 +1,30 @@
 STATUS: waiting for the next Sara
 
-# Handoff: Dost (written 21 Nov 2026)
+# Handoff: Dost (written 26 Nov 2026)
 
 ## Read first, in this order
-1. `decisions.md`: every decision so far. **Check all work against it, line by line, before calling anything done.**
-2. `hackathon-details.md`: rounds, dates, scoring, our progress.
-3. `dost-idea.md`: the full idea (core / next / later), the real user Gangamma, who pays.
-4. `prompt-submission.txt`: the submitted build prompt. This is the prototype spec.
-5. `research-latency-interruptions.md` and `research-voice-providers.md`: speed, interruptions, voice providers, the Plivo Hindi call as the naturalness bar.
+1. `decisions.md`: every decision (rules 1–25 plus 4a–4e on how Dost talks). **Check all work against it, line by line, before calling anything done.**
+2. `hackathon-details.md`: rounds, dates, scoring. **Round 2: Fri 27 Nov → Mon 30 Nov end of day**, a new shared problem statement (may not be Dost). Results 3 Dec. Finale 13 Dec, Scaler campus, Electronic City.
+3. `prompt-submission.txt`: the submitted prototype spec.
+4. `spoken-kannada-guide.md` and `dost-scripts.md`: how Dost talks (family register, "Ajji", never-say list). Vinay's ear is final; Sarvam tidies speech.
+5. `research-latency-interruptions.md`, `research-voice-providers.md`, `masterclass-notes.md`.
+6. `research-spoken-register.md`: Vinay's post-hackathon deep-dive topic (not for now).
 
 ## Where we are
-- Team CodeXplorers (Vinay is owner, 3 members, locked).
-- Round 1 all submitted: Idea (passed), Prompt (submitted 14 Nov), Impact (passed 21 Nov). Scores appear after 26 Nov.
-- Round 2 (27–29 Nov) is a **new shared problem statement**, not necessarily Dost. Masterclass in the week of 23 Nov.
+- Round 1: all three activities passed. Scores after 26 Nov.
+- Sarvam API key in `.env` (git-ignored) and **tested**: Saaras v3 transcribes Kannada (send WAV, not WhatsApp .mpeg; REST max ~30 s per request, so split longer audio).
+- Recordings and `private/` are git-ignored (public repo).
+- Machine: Node 24, npm 11, Python 3.11 with faster-whisper (useless for Kannada). No Android SDK or adb installed.
 
-## Next: preparing to build the Dost prototype
-Plan proposed to Vinay on 21 Nov (not yet approved):
-1. **His setup:** accounts and API keys (Sarvam, Anthropic, Supabase; ElevenLabs he already has), a cheap Android phone like Gangamma's, Gangamma's consent to record her voice.
-2. **First architecture decision (his):** where the live voice loop runs: on a small server the phone streams to (Pipecat), or phone to provider APIs directly. Explain the trade-off before building.
-3. **Voice core first**, reusable for Round 2: speech in → Claude → speech out in Kannada, with turn detection, interruptions, noise removal, and a recorded test set that measures latency.
-4. **Listening test with Gangamma** to pick the voice.
-5. **The app**, one flow at a time, starting with medicine time + "Idu sarina?".
+## Next
+1. **Wait for the Round 2 problem statement (27 Nov)** before app-specific work. Build only what's useful either way until then.
+2. Voice core (reusable): speech in → LLM → speech out in Kannada, family register, scripts, latency and interruption handling, recorded test set.
+3. Listening test with Gangamma; then the Android app, starting with medicine time + "Idu sarina?".
 
-## Decisions that are his
-- The pilot claim in the Impact submission (8 weeks, Gangamma + 20 families): he hasn't explicitly confirmed it.
-- "Ravi" as the son's name in the prompt: real or kept on purpose? Unconfirmed.
-- Spending on API accounts.
-- Uncommitted docs since the last push: `decisions.md`, `research-voice-providers.md`, `impact-submission.txt`, updated prompt and handoff. Don't commit the WhatsApp recording (public repo).
+## Waiting on Vinay
+- An LLM key (Anthropic, for Claude) in `.env`.
+- An Android phone for testing (Expo Go app), or Android Studio for an emulator.
+- **Architecture decision:** does the live voice loop run on a small server the phone streams to, or does the phone call the services directly? Explain the trade-off first.
+- Script review in `dost-scripts.md`, especially Claude-written family forms: iddya, malko, alladsbeda, heLidde.
+- Open answers: "aagaithe" (Bengaluru "aagaite", or misheard?); drop Dost's "not taking tablets properly" guess?; is "Ravi" the son's real name?
+- Uncommitted docs: masterclass notes, guide, scripts, decisions, research-spoken-register, `.gitignore`, this handoff.
