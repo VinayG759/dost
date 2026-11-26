@@ -37,7 +37,7 @@ Vinay recorded the call from a laptop speaker (fan noise in the room). Claude ca
 7. **Pace about 2.6–3.4 words per second:** normal phone-agent speed, fine for a young caller. **For Gangamma, Dost should be slower.** [our reasoning]
 8. **A possible human slip at the end:** "Aapka… aapka din shubh ho". Either a deliberate natural repetition or a transcription error; can't tell without hearing it.
 
-**What Dost copies:** points 1–5 go into Dost's instructions, in Kannada: spoken Bengaluru Kannada with English words as people say them; narrate before every wait ("ondu nimisha, nodthini"); short turns ending in a question; read back before acting; respectful forms for an elder ("neevu", "-ri").
+**What Dost copies:** points 1–5 go into Dost's instructions, in Kannada: spoken Bengaluru Kannada with English words as people say them; narrate before every wait ("ondu nimisha, nodthini"); short turns ending in a question; read back before acting; the family register Vinay uses with Ajji ("nin", "nodu", "helu"), never the stranger forms "neevu / -ri" (decision 4b, 26 Nov).
 
 **Vinay's ear (14 Nov):** he vouches that the voice sounds like a real person. That is the bar for Dost's voice.
 
