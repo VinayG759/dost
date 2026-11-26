@@ -1,4 +1,4 @@
-STATUS: waiting for the next Sara
+STATUS: taken over 26 Nov 2026
 
 # Handoff: Dost (written 26 Nov 2026)
 
@@ -22,7 +22,7 @@ STATUS: waiting for the next Sara
 3. Listening test with Gangamma; then the Android app, starting with medicine time + "Idu sarina?".
 
 ## Waiting on Vinay
-- An LLM key (Anthropic, for Claude) in `.env`.
+- ~~An LLM key~~ Done 26 Nov: ANTHROPIC_API_KEY in `.env`, verified (models list works; claude-opus-5-5, sonnet-5-5, haiku-5-5 available). Billing/credits not yet tested with a real request.
 - An Android phone for testing (Expo Go app), or Android Studio for an emulator.
 - **Architecture decision:** does the live voice loop run on a small server the phone streams to, or does the phone call the services directly? Explain the trade-off first.
 - Script review in `dost-scripts.md`, especially Claude-written family forms: iddya, malko, alladsbeda, heLidde.
