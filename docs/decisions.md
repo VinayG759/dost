@@ -55,6 +55,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 31. **Round 2 extends Dost under the theme "Everyday access for all"** (27 Nov, Vinay; changed from Healthcare the same day because Dost is a friend for several groups, not a health app). The deck and video show the whole Dost: every core feature (14–20) and every user group, with health as one of the things a friend helps with. The build is one core flow done well, because the brief asks for "one core flow that works end to end".
 32. **Vinay builds the Round 2 prototype alone** (27 Nov). No teammates on the build, so no parallel worker plan.
 33. **Learn from past failures before building** (27 Nov, Vinay): the lessons from Fastforward's comparison with the PayPal gallery (`lessons-from-paypal.md`) are checked against every Round 2 deliverable, the same way as this log.
+34. **Round 2 build: "yaad rakhna" (remember this, remind me later) is the one core flow** (27 Nov, Vinay). Build order: **Ajji first** (Kannada), **then blind users** (multilingual), **the student session last**, only if time allows.
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).
