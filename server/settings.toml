@@ -24,3 +24,9 @@ speech_start_secs = 0.35
 # Paths are relative to this file.
 prompt = "dost-prompt.md"
 profile = "profile.toml"
+
+[reminders]
+# Yaad rakhna (decision 34). Path is relative to this file; git-ignored.
+store = "../private/reminders.json"
+# How often the clock checks for a reminder that's due.
+check_every_secs = 30

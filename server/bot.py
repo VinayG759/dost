@@ -11,8 +11,10 @@ Run:   .venv/Scripts/python bot.py
 Open:  http://localhost:7860/client   (laptop mic and speaker stand in for the phone)
 """
 
+import asyncio
 import os
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from loguru import logger
@@ -38,7 +40,9 @@ from pipecat.transcriptions.language import Language
 from pipecat.transports.base_transport import TransportParams
 
 import config
+import yaad
 from register import Register
+from reminders import Reminders
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
@@ -72,7 +76,9 @@ async def run_bot(transport):
     # Fixes register slips before the voice AND before Claude's memory.
     register = LLMTextProcessor(text_transforms=[("*", Register(CONFIG.autofix).transform)])
 
-    context = LLMContext()
+    tz = ZoneInfo(user["timezone"])
+    store = Reminders(Path(__file__).resolve().parent / st["reminders"]["store"], tz)
+    context = LLMContext(tools=yaad.make_tools(store, tz))
     aggregators = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
@@ -114,12 +120,20 @@ async def run_bot(transport):
         observers=[latency],
     )
 
+    clock = None
+
     @transport.event_handler("on_client_connected")
     async def on_connected(transport, client):
+        nonlocal clock
         logger.info(f"{user['call_her']} connected")
+        # Dost speaks first when a reminder is due (decision 6).
+        clock = asyncio.create_task(
+            yaad.clock(store, tz, st["reminders"]["check_every_secs"], task.queue_frames))
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(transport, client):
+        if clock:
+            clock.cancel()
         await task.cancel()
 
     await PipelineRunner(handle_sigint=False).run(task)

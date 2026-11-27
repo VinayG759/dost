@@ -7,6 +7,8 @@ city = "Bengaluru"
 # Sarvam language code for speech in and out.
 language = "kn-IN"
 language_name = "Kannada"
+# Her clock, for reminders.
+timezone = "Asia/Kolkata"
 
 [family]
 # Who's who, so Dost can talk about them naturally.

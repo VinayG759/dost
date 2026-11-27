@@ -46,7 +46,7 @@ def test_missing_guide_section_stops_with_message(tmp_path):
     (tmp_path / "guide.md").write_text("## Something else\nx", encoding="utf-8")
     (tmp_path / "p.md").write_text("{call_her}{city}{language_name}{family}{style_guide}", encoding="utf-8")
     (tmp_path / "profile.toml").write_text(
-        '[user]\ncall_her="A"\ncity="B"\nlanguage="kn-IN"\nlanguage_name="K"\n'
+        '[user]\ncall_her="A"\ncity="B"\nlanguage="kn-IN"\nlanguage_name="K"\ntimezone="Asia/Kolkata"\n'
         '[family]\nmembers=[]\n[style]\nguide="guide.md"\nguide_sections=["Rules"]\nautofix_section="Auto-fix"\n',
         encoding="utf-8",
     )
