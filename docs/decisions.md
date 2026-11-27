@@ -39,7 +39,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 ## Next / later (not in submissions unless asked)
 21. SOS and fall check, the bystander emergency flow, scam shield, medicine running out, "where am I", the no-reply decision tree and lost-phone alerts, calling Dost from any phone.
 22. Hand off to specialists (Be My Eyes, Lookout) instead of competing with them.
-23. **Students are a user group in the Round 2 story** (27 Nov, Vinay; earlier only "where Dost grows next"): a student switches Dost on in class, and later Dost helps them learn what was taught that day.
+23. **Students are a user group in the Round 2 story** (27 Nov, Vinay; earlier only "where Dost grows next"): a student switches Dost on in class; afterwards they have an **interactive spoken session** with Dost to understand what was taught that day (asking, being asked, going over what they missed), not just notes. **In any language** the student speaks, mixed the way they talk (decision 2), not only Kannada.
 
 ## Business
 24. **Whoever cares for the user pays**: children for parents, the user if they work, parents for a blind child, the home for old-age home residents.
