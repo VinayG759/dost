@@ -1,4 +1,4 @@
-STATUS: waiting for the next Sara
+STATUS: taken over 27 Nov 2026
 
 # Handoff: Dost (written 27 Nov 2026, just after midnight)
 
