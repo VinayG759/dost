@@ -51,5 +51,10 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 29. **Voice: Sarvam bulbul v4-flash, "chaitra_kn_conversation", pace 1.0, default modulation** (Vinay picked it by ear, 27 Nov: "the voice is perfect"). Ajji's listening test can still change it. **Open problem:** it doesn't deliver sentence endings properly: questions (?), statements (.) and exclamations (!) don't sound like they end that way.
 30. **Nothing about Dost is hardcoded in the code** (27 Nov): words and style come from the docs, the person (her name, family, language) from a profile file, and technical settings (model, voice, timings) from a settings file. Code only reads them.
 
+## Round 2 (India Runs on Voice)
+31. **Round 2 extends Dost, in the healthcare field** (27 Nov, Vinay). No new idea.
+32. **Vinay builds the Round 2 prototype alone** (27 Nov). No teammates on the build, so no parallel worker plan.
+33. **Learn from past failures before building** (27 Nov, Vinay): the lessons from Fastforward's comparison with the PayPal gallery (`lessons-from-paypal.md`) are checked against every Round 2 deliverable, the same way as this log.
+
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).

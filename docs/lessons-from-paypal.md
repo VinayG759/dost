@@ -1,0 +1,14 @@
+# Lessons from Fastforward (PayPal AI Hackathon)
+
+Source: the PayPal session of 24 Nov 2026, which read all 4,781 gallery entries by keyword, read 37 rival pages in full, and compared them with Fastforward. Results are not out until 21 Dec; Sara's estimate then was a 5 to 10% chance of any prize. Each lesson says what went wrong there and what it means for Dost Round 2.
+
+| # | What went wrong on PayPal | What it means for Dost Round 2 |
+|---|---|---|
+| 1 | **The obvious angle was crowded.** About 28 entries built the same "break your PayPal integration before launch" tool. Our competitor check covered GitHub and products, but the other entries were hidden until the gallery opened. | Assume many teams will build the obvious fit for the theme. At a voice + healthcare round that means "voice medicine reminders for elders". Our check must ask *what will other teams build*, not only *what products exist*. |
+| 2 | **Only one thing was ours alone**: the clock that plays months of renewals. Everything else (duplicate webhooks, Claude explains the fix) was said by 10+ rivals. | Name the one moment only Dost can show and lead with it. Candidates: Ajji speaking everyday family Kannada to a voice that answers like family; she cuts in and it handles it properly; "idu sarina?" with a real tablet. Lead with the real thing, not the feature list. |
+| 3 | **"Partly simulated" lost to "real".** Our later months ran on a stand-in; rivals said "real sandbox". A judge also said "you planted the bugs". | Every part of the demo is live and real: a real voice, real Claude, real Sarvam, no recorded replies, no staged answers. Where something is not built, say so; never fake it. |
+| 4 | **A factual claim was wrong in a frozen submission.** Our Devpost page said disputes can't be created through the sandbox API; three rivals did exactly that. It couldn't be edited after the deadline. | Round 2 is submit once. Every claim in the deck, README and video is checked and marked (verified with source, company's own claim, or our reasoning) *before* submitting. |
+| 5 | **The video was the longest (2:59) and had no captions**, when judges may use AI to analyse videos. | Aim for about 2:30 under the 3:00 limit, and upload captions with the video from the start. |
+| 6 | **GitHub was 3 commits behind what we submitted**, and the live demo fork was behind too. | Before submitting: push everything, open the public repo in a private window, and run `docker-compose up` from a fresh clone. |
+| 7 | **A sponsor prize looked uncontested and wasn't** (61 entries used AG Grid). | Never count on a side prize being empty. Win on the main criteria. |
+| 8 | **A rival had already published the exact demo arc we planned** (fail, fix, pass on an outside app). | Plan the demo moment early and make it ours (lesson 2), not a common pattern. |
