@@ -13,10 +13,12 @@ Open:  http://localhost:7860/client   (laptop mic and speaker stand in for the p
 
 import asyncio
 import os
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
+from fastapi.responses import FileResponse
 from loguru import logger
 
 from pipecat.audio.vad.silero import SileroVADAnalyzer
@@ -31,6 +33,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMUserAggregatorParams,
 )
 from pipecat.processors.aggregators.llm_text_processor import LLMTextProcessor
+from pipecat.runner.run import app, main
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.anthropic.llm import AnthropicLLMService
@@ -48,6 +51,37 @@ from wake import WakeFilter, WakeGate
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 CONFIG = config.load()  # stops here with a clear message if any file is broken
+HERE = Path(__file__).resolve().parent
+TZ = ZoneInfo(CONFIG.profile["user"]["timezone"])
+STORE = Reminders(HERE / CONFIG.settings["reminders"]["store"], TZ)
+KEYS = ["SARVAM_API_KEY", "ANTHROPIC_API_KEY"]
+SESSION = {"gate": None}  # the live conversation's wake gate, for the page
+
+
+def missing_keys() -> list[str]:
+    return [k for k in KEYS if not os.environ.get(k)]
+
+
+# The main page (decision 1, Round 2 exception) and what it shows.
+@app.get("/", include_in_schema=False)
+async def home():
+    return FileResponse(HERE / "web" / "index.html")
+
+
+@app.get("/api/dost/state")
+async def state():
+    def when(iso):
+        return f"{datetime.fromisoformat(iso).astimezone(TZ):%a %d %b, %H:%M}"
+    gate = SESSION["gate"]
+    return {
+        "name": CONFIG.profile["dost"]["name"],
+        "missing_keys": missing_keys(),
+        "awake": bool(gate and gate.awake),
+        "upcoming": [{"what": r["what"], "repeat": r["repeat"], "when": when(r["due"])}
+                     for r in STORE.upcoming() if not r["announced"]],
+        "history": [{"what": h["what"], "when": when(h["done_at"])}
+                    for h in reversed(STORE.history()[-10:])],
+    }
 
 
 async def run_bot(transport):
@@ -77,10 +111,10 @@ async def run_bot(transport):
     # Fixes register slips before the voice AND before Claude's memory.
     register = LLMTextProcessor(text_transforms=[("*", Register(CONFIG.autofix).transform)])
 
-    tz = ZoneInfo(user["timezone"])
-    store = Reminders(Path(__file__).resolve().parent / st["reminders"]["store"], tz)
+    tz, store = TZ, STORE
     context = LLMContext(tools=yaad.make_tools(store, tz))
     gate = WakeGate(CONFIG.profile["dost"]["wake_words"], st["wake"]["sleep_after_secs"])
+    SESSION["gate"] = gate
     aggregators = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
@@ -143,6 +177,10 @@ async def run_bot(transport):
 
 
 async def bot(runner_args: RunnerArguments):
+    if missing_keys():
+        # Round 2 rule: start without keys and say so, never crash.
+        logger.warning(f"key not set: {', '.join(missing_keys())}; not starting a conversation")
+        return
     transport = await create_transport(
         runner_args,
         {"webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True)},
@@ -151,6 +189,4 @@ async def bot(runner_args: RunnerArguments):
 
 
 if __name__ == "__main__":
-    from pipecat.runner.run import main
-
     main()
