@@ -3,7 +3,7 @@
 Every decision Vinay has made about Dost, in one place. **Every deliverable (submission, prompt, pitch, code) is checked against this list, line by line, before it is called done.** Add a line here the moment a new decision is made.
 
 ## Product
-1. **Platform: an Android mobile app**, installed on the user's phone. Not a website or PWA.
+1. **Platform: an Android mobile app**, installed on the user's phone. Not a website or PWA. **Round 2 exception** (27 Nov, Vinay): the prototype is a web page the phone's browser opens, served by our Docker server, because judges start it with docker-compose. Android stays the real product. The submission must give **proper instructions on how Dost works**: that the real product is the Android app, what the prototype shows, and how a judge uses it step by step.
 2. **Multilingual.** Users speak their own language, mixed the way they really talk (Kannada-English, Hinglish). Kannada is Gangamma's language; for the hackathon, Hinglish + Kannada done well.
 3. **Users: older people and blind or low-vision people.** Every feature works with eyes closed.
 4. **Natural friend voice and personality**: warm, informal, filler words, like a real friend. This is the key part.
