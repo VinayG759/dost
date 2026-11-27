@@ -42,16 +42,50 @@ def test_broken_autofix_row_stops_with_message():
         config.parse_autofix("| Wrong | Right |\n|---|---|\n| ನೀವು | |", "guide")
 
 
-def test_missing_guide_section_stops_with_message(tmp_path):
-    (tmp_path / "guide.md").write_text("## Something else\nx", encoding="utf-8")
-    (tmp_path / "p.md").write_text("{call_her}{city}{language_name}{family}{style_guide}", encoding="utf-8")
+def write_profile_setup(tmp_path, style: str):
+    """A minimal settings + profile in tmp_path, with the given [style] block."""
+    (tmp_path / "p.md").write_text("{call_her}{shared}{style_guide}", encoding="utf-8")
+    (tmp_path / "shared.md").write_text("shared rules", encoding="utf-8")
     (tmp_path / "profile.toml").write_text(
-        '[user]\ncall_her="A"\ncity="B"\nlanguage="kn-IN"\nlanguage_name="K"\ntimezone="Asia/Kolkata"\n'
-        '[dost]\nname="D"\nwake_words=["d"]\n[family]\nmembers=[]\n[style]\nguide="guide.md"\nguide_sections=["Rules"]\nautofix_section="Auto-fix"\n',
+        '[user]\ncall_her="A"\nlanguage="kn-IN"\ntimezone="Asia/Kolkata"\n'
+        '[dost]\nname="D"\nwake_words=["d"]\n[files]\nprompt="p.md"\n' + style,
         encoding="utf-8",
     )
     s = (config.HERE / "settings.toml").read_text(encoding="utf-8")
-    s = s.replace('prompt = "dost-prompt.md"', 'prompt = "p.md"')
+    s = s.replace('shared_prompt = "prompts/shared.md"', 'shared_prompt = "shared.md"')
     (tmp_path / "settings.toml").write_text(s, encoding="utf-8")
+    return tmp_path / "settings.toml"
+
+
+def test_missing_guide_section_stops_with_message(tmp_path):
+    (tmp_path / "guide.md").write_text("## Something else\nx", encoding="utf-8")
+    settings = write_profile_setup(
+        tmp_path, '[style]\nguide="guide.md"\nguide_sections=["Rules"]\nautofix_section="Auto-fix"\n')
     with pytest.raises(config.ConfigError, match="no section '## Rules'"):
-        config.load(tmp_path / "settings.toml")
+        config.load(settings)
+
+
+def test_profile_without_style_guide_loads_with_no_word_fixes(tmp_path):
+    # Decision 4a: only Ajji gets word-by-word tuning.
+    c = config.load(write_profile_setup(tmp_path, ""))
+    assert c.autofix == [] and "shared rules" in c.system_prompt
+
+
+def test_every_real_profile_loads():
+    for name in config.profile_names():
+        c = config.load(profile_name=name)
+        assert "save_reminder" in c.system_prompt, name
+        assert "{" not in c.system_prompt, name  # every blank filled
+
+
+def test_ajji_keeps_her_kannada_care():
+    c = config.load(profile_name="ajji")
+    assert c.settings["tts"]["voice"] == "chaitra_kn_conversation"
+    assert c.autofix and "Never say" in c.system_prompt
+
+
+def test_unknown_profile_is_refused():
+    with pytest.raises(config.ConfigError, match="no profile"):
+        config.load(profile_name="nobody")
+
+

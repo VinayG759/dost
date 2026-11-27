@@ -1,4 +1,5 @@
-"""Dost voice loop: live Kannada speech in -> Claude -> Kannada voice out.
+"""Dost voice loop: live speech in -> Claude -> voice out, for each profile
+(Ajji in Kannada; blind users in whatever language they speak).
 
 Decisions 26-28 in docs/decisions.md:
 - runs on our server; the keys stay here, never in the phone app
@@ -7,8 +8,9 @@ Decisions 26-28 in docs/decisions.md:
 - interruptions: Dost stops at once and remembers only what she heard;
   short sounds ("haa", "hmm") don't count as interruptions
 
-Run:   .venv/Scripts/python bot.py
-Open:  http://localhost:7860/client   (laptop mic and speaker stand in for the phone)
+Run:   .venv/Scripts/python bot.py -t webrtc
+Open:  http://localhost:7860/            (Ajji)
+       http://localhost:7860/?user=blind (a blind user, any language)
 """
 
 import asyncio
@@ -46,16 +48,32 @@ import config
 import yaad
 from register import Register
 from reminders import Reminders
+from follow_language import FollowLanguage
 from wake import WakeFilter, WakeGate
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-CONFIG = config.load()  # stops here with a clear message if any file is broken
 HERE = Path(__file__).resolve().parent
-TZ = ZoneInfo(CONFIG.profile["user"]["timezone"])
-STORE = Reminders(HERE / CONFIG.settings["reminders"]["store"], TZ)
 KEYS = ["SARVAM_API_KEY", "ANTHROPIC_API_KEY"]
-SESSION = {"gate": None}  # the live conversation's wake gate, for the page
+
+
+class Profile:
+    """One kind of user: its config, reminder list and live wake gate."""
+
+    def __init__(self, name: str):
+        self.name = name
+        self.config = config.load(profile_name=name)  # stops with a clear message if broken
+        self.tz = ZoneInfo(self.config.profile["user"]["timezone"])
+        self.store = Reminders(HERE / self.config.settings["reminders"]["store"], self.tz)
+        self.gate = None  # set while a conversation is live, for the page
+
+
+PROFILES = {n: Profile(n) for n in config.profile_names()}
+DEFAULT = config.default_profile()
+
+
+def profile_for(name: str | None) -> Profile:
+    return PROFILES.get(name or DEFAULT, PROFILES[DEFAULT])
 
 
 def missing_keys() -> list[str]:
@@ -69,26 +87,31 @@ async def home():
 
 
 @app.get("/api/dost/state")
-async def state():
+async def state(user: str | None = None):
+    p = profile_for(user)
     def when(iso):
-        return f"{datetime.fromisoformat(iso).astimezone(TZ):%a %d %b, %H:%M}"
-    gate = SESSION["gate"]
+        return f"{datetime.fromisoformat(iso).astimezone(p.tz):%a %d %b, %H:%M}"
     return {
-        "name": CONFIG.profile["dost"]["name"],
+        "user": p.name,
+        "name": p.config.profile["dost"]["name"],
         "missing_keys": missing_keys(),
-        "awake": bool(gate and gate.awake),
+        "awake": bool(p.gate and p.gate.awake),
         "upcoming": [{"what": r["what"], "repeat": r["repeat"], "when": when(r["due"])}
-                     for r in STORE.upcoming() if not r["announced"]],
+                     for r in p.store.upcoming() if not r["announced"]],
         "history": [{"what": h["what"], "when": when(h["done_at"])}
-                    for h in reversed(STORE.history()[-10:])],
+                    for h in reversed(p.store.history()[-10:])],
     }
 
 
-async def run_bot(transport):
-    st, user = CONFIG.settings, CONFIG.profile["user"]
-    language = Language(user["language"])
+async def run_bot(transport, p: Profile):
+    cfg = p.config
+    st, user = cfg.settings, cfg.profile["user"]
+    auto = user["language"] == "auto"
+    # "auto": Sarvam detects the language (and mixed speech), the voice follows it.
+    language = None if auto else Language(user["language"])
     stt = SarvamSTTService(
         api_key=os.environ["SARVAM_API_KEY"],
+        mode="codemix" if auto else None,
         settings=SarvamSTTService.Settings(model=st["stt"]["model"], language=language),
     )
     llm = AnthropicLLMService(
@@ -96,7 +119,7 @@ async def run_bot(transport):
         settings=AnthropicLLMService.Settings(
             model=st["llm"]["model"],
             thinking=AnthropicLLMService.ThinkingConfig(type=st["llm"]["thinking"]),
-            system_instruction=CONFIG.system_prompt,
+            system_instruction=cfg.system_prompt,
         ),
     )
     tts = SarvamTTSService(
@@ -105,16 +128,16 @@ async def run_bot(transport):
             model=st["tts"]["model"],
             voice=st["tts"]["voice"],
             pace=st["tts"]["pace"],
-            language=language,
+            language=language or Language("en-IN"),
         ),
     )
     # Fixes register slips before the voice AND before Claude's memory.
-    register = LLMTextProcessor(text_transforms=[("*", Register(CONFIG.autofix).transform)])
+    register = LLMTextProcessor(text_transforms=[("*", Register(cfg.autofix).transform)])
 
-    tz, store = TZ, STORE
+    tz, store = p.tz, p.store
     context = LLMContext(tools=yaad.make_tools(store, tz))
-    gate = WakeGate(CONFIG.profile["dost"]["wake_words"], st["wake"]["sleep_after_secs"])
-    SESSION["gate"] = gate
+    gate = WakeGate(cfg.profile["dost"]["wake_words"], st["wake"]["sleep_after_secs"])
+    p.gate = gate
     aggregators = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
@@ -130,7 +153,8 @@ async def run_bot(transport):
         [
             transport.input(),
             stt,
-            WakeFilter(gate),  # asleep until she says Dost's name (decision 35)
+            *([FollowLanguage()] if auto else []),
+            WakeFilter(gate),  # asleep until they say Dost's name (decision 35)
             aggregators.user(),
             llm,
             register,
@@ -162,7 +186,7 @@ async def run_bot(transport):
     @transport.event_handler("on_client_connected")
     async def on_connected(transport, client):
         nonlocal clock
-        logger.info(f"{user['call_her']} connected")
+        logger.info(f"{p.name} connected")
         # Dost speaks first when a reminder is due (decision 6).
         clock = asyncio.create_task(
             yaad.clock(store, tz, st["reminders"]["check_every_secs"], task.queue_frames, gate.wake))
@@ -181,11 +205,12 @@ async def bot(runner_args: RunnerArguments):
         # Round 2 rule: start without keys and say so, never crash.
         logger.warning(f"key not set: {', '.join(missing_keys())}; not starting a conversation")
         return
+    body = runner_args.body if isinstance(runner_args.body, dict) else {}
     transport = await create_transport(
         runner_args,
         {"webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True)},
     )
-    await run_bot(transport)
+    await run_bot(transport, profile_for(body.get("user")))
 
 
 if __name__ == "__main__":

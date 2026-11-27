@@ -21,13 +21,20 @@ pace = 1.0
 speech_start_secs = 0.35
 
 [files]
-# Paths are relative to this file.
-prompt = "dost-prompt.md"
-profile = "profile.toml"
+# Paths are relative to this file. Rules every user shares (reminders, safety).
+shared_prompt = "prompts/shared.md"
+
+[profiles]
+# Who Dost talks to: one profile file per kind of user. The page picks one
+# with ?user=<name>; without it, the default.
+default = "ajji"
+ajji = "profile.toml"
+blind = "profile-blind.toml"
 
 [reminders]
-# Yaad rakhna (decision 34). Path is relative to this file; git-ignored.
-store = "../private/reminders.json"
+# Yaad rakhna (decision 34). One file per profile; path relative to this
+# file; git-ignored.
+store = "../private/reminders-{profile}.json"
 # How often the clock checks for a reminder that's due.
 check_every_secs = 30
 

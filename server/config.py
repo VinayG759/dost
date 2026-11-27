@@ -1,8 +1,10 @@
 """Loads everything Dost needs from files (decision 30: nothing hardcoded).
 
-settings.toml  -> technical settings (model, voice, timings)
-profile.toml   -> who Dost talks to, and which style guide to follow
-dost-prompt.md -> Dost's personality, with blanks filled from the profile
+settings.toml       -> technical settings (model, voice, timings) and the profiles
+profile*.toml       -> who Dost talks to: language, name, prompt, optional voice
+                       and optional style guide (only Ajji's has one)
+prompts/<user>.md   -> Dost's personality for that user, blanks filled from it
+prompts/shared.md   -> rules every user shares (reminders, safety)
 the style guide (docs/spoken-kannada-guide.md) -> style rules + auto-fix table
 
 Anything missing or malformed stops the server with a message naming the
@@ -78,51 +80,67 @@ def parse_autofix(body: str, where: str) -> list[tuple[str, str]]:
     return swaps
 
 
-def load(settings_path: Path = HERE / "settings.toml") -> Config:
+def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None = None) -> Config:
+    """Everything one profile needs. profile_name None means the default."""
     settings = _toml(settings_path)
     for key in ["llm.model", "llm.thinking", "stt.model", "tts.model", "tts.voice",
-                "tts.pace", "turns.speech_start_secs", "files.prompt", "files.profile",
+                "tts.pace", "turns.speech_start_secs", "files.shared_prompt", "profiles.default",
                 "reminders.store", "reminders.check_every_secs", "wake.sleep_after_secs"]:
         _need(settings, key, settings_path)
 
     base = settings_path.parent
-    profile_path = base / settings["files"]["profile"]
+    name = profile_name or settings["profiles"]["default"]
+    if name == "default" or name not in settings["profiles"]:
+        raise ConfigError(f"{settings_path}: no profile '{name}' under [profiles]")
+    profile_path = base / settings["profiles"][name]
     profile = _toml(profile_path)
-    for key in ["user.call_her", "user.city", "user.language", "user.language_name", "user.timezone",
-                "dost.name", "dost.wake_words",
-                "family.members", "style.guide", "style.guide_sections", "style.autofix_section"]:
+    for key in ["user.language", "user.timezone", "dost.name", "dost.wake_words", "files.prompt"]:
         _need(profile, key, profile_path)
 
-    guide_path = (profile_path.parent / profile["style"]["guide"]).resolve()
-    try:
-        sections = markdown_sections(guide_path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        raise ConfigError(f"missing style guide: {guide_path}")
+    # A profile may override the voice (e.g. a voice that speaks every language).
+    settings = {**settings, "tts": {**settings["tts"], **profile.get("tts", {})}}
+    settings["reminders"] = {**settings["reminders"],
+                             "store": settings["reminders"]["store"].format(profile=name)}
 
-    picked = []
-    for name in profile["style"]["guide_sections"] + [profile["style"]["autofix_section"]]:
-        if name not in sections:
-            raise ConfigError(f"{guide_path}: no section '## {name}' (named in {profile_path})")
-    for name in profile["style"]["guide_sections"]:
-        picked.append(f"## {name}\n{sections[name]}")
+    # Word-by-word style is optional (decision 4a: only Ajji has it).
+    picked, autofix = [], []
+    if "style" in profile:
+        for key in ["style.guide", "style.guide_sections", "style.autofix_section"]:
+            _need(profile, key, profile_path)
+        guide_path = (profile_path.parent / profile["style"]["guide"]).resolve()
+        try:
+            sections = markdown_sections(guide_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            raise ConfigError(f"missing style guide: {guide_path}")
+        for section in profile["style"]["guide_sections"] + [profile["style"]["autofix_section"]]:
+            if section not in sections:
+                raise ConfigError(f"{guide_path}: no section '## {section}' (named in {profile_path})")
+        picked = [f"## {sec}\n{sections[sec]}" for sec in profile["style"]["guide_sections"]]
+        autofix = parse_autofix(sections[profile["style"]["autofix_section"]], str(guide_path))
 
-    autofix = parse_autofix(sections[profile["style"]["autofix_section"]], str(guide_path))
+    def read(path: Path) -> str:
+        try:
+            return path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raise ConfigError(f"missing file: {path}")
 
-    prompt_path = base / settings["files"]["prompt"]
+    prompt_path = profile_path.parent / profile["files"]["prompt"]
+    template = read(prompt_path)
+    blanks = {**profile["user"], **profile["dost"],
+              "family": ", ".join(profile.get("family", {}).get("members", [])) or "not known yet",
+              "style_guide": "\n\n".join(picked),
+              "shared": read(base / settings["files"]["shared_prompt"]).strip()}
     try:
-        template = prompt_path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        raise ConfigError(f"missing file: {prompt_path}")
-    user = profile["user"]
-    try:
-        system_prompt = template.format(
-            call_her=user["call_her"],
-            city=user["city"],
-            language_name=user["language_name"],
-            family=", ".join(profile["family"]["members"]) or "not known yet",
-            style_guide="\n\n".join(picked),
-        )
+        system_prompt = template.format(**blanks)
     except KeyError as e:
         raise ConfigError(f"{prompt_path}: unknown blank {e}")
 
     return Config(settings=settings, profile=profile, system_prompt=system_prompt, autofix=autofix)
+
+
+def profile_names(settings_path: Path = HERE / "settings.toml") -> list[str]:
+    return [k for k in _toml(settings_path).get("profiles", {}) if k != "default"]
+
+
+def default_profile(settings_path: Path = HERE / "settings.toml") -> str:
+    return _toml(settings_path)["profiles"]["default"]

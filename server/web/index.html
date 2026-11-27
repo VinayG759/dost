@@ -69,7 +69,7 @@
       <div class="step"><div class="icon"><i data-lucide="mic"></i></div>
         <div><b>Say "<span class="dostname">Dost</span>"</b><span>It wakes on its name. The TV and other voices are ignored.</span></div></div>
       <div class="step"><div class="icon"><i data-lucide="message-circle"></i></div>
-        <div><b>Say what to remember</b><span>In your own words: "naale belige sugar maatre nenpu maadu".</span></div></div>
+        <div><b>Say what to remember</b><span id="example">In your own words: "naale belige sugar maatre nenpu maadu".</span></div></div>
       <div class="step"><div class="icon"><i data-lucide="check-check"></i></div>
         <div><b>It reads it back</b><span>Dost saves it only after you say "haa".</span></div></div>
       <div class="step"><div class="icon"><i data-lucide="bell-ring"></i></div>
@@ -100,6 +100,7 @@
 <audio id="voice" autoplay></audio>
 <script>
 const $ = (id) => document.getElementById(id);
+const USER = new URLSearchParams(location.search).get("user") || "";
 function icons() { if (window.lucide) lucide.createIcons(); }
 
 function show(state, text, sub) {
@@ -122,8 +123,9 @@ function list(el, rows, empty) {
 let connected = false;
 async function poll() {
   try {
-    const s = await (await fetch("/api/dost/state")).json();
+    const s = await (await fetch("/api/dost/state?user=" + encodeURIComponent(USER))).json();
     document.querySelectorAll(".dostname").forEach((e) => (e.textContent = s.name));
+    if (s.user !== "ajji") $("example").textContent = "In your own words, in any language: \"kal subah 9 baje bill bharna yaad dilana\".";
     if (s.missing_keys.length) {
       $("keys").hidden = false;
       $("keys").innerHTML = `<b>Key not set:</b> ${s.missing_keys.map((k) => `<code>${k}</code>`).join(", ")}.
@@ -167,7 +169,7 @@ async function connect() {
   await new Promise((r) => { if (pc.iceGatheringState === "complete") r();
     pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && r(); setTimeout(r, 2000); });
   const res = await fetch("/api/offer", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type }) });
+    body: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type, request_data: { user: USER } }) });
   await pc.setRemoteDescription(await res.json());
 }
 

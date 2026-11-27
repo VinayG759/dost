@@ -10,6 +10,9 @@ language_name = "Kannada"
 # Her clock, for reminders.
 timezone = "Asia/Kolkata"
 
+[files]
+prompt = "prompts/ajji.md"
+
 [family]
 # Who's who, so Dost can talk about them naturally.
 members = ["Vinay (grandson)"]
