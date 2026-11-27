@@ -39,7 +39,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 ## Next / later (not in submissions unless asked)
 21. SOS and fall check, the bystander emergency flow, scam shield, medicine running out, "where am I", the no-reply decision tree and lost-phone alerts, calling Dost from any phone.
 22. Hand off to specialists (Be My Eyes, Lookout) instead of competing with them.
-23. Students (lecture notes) are "where Dost grows next".
+23. **Students are a user group in the Round 2 story** (27 Nov, Vinay; earlier only "where Dost grows next"): a student switches Dost on in class, and later Dost helps them learn what was taught that day.
 
 ## Business
 24. **Whoever cares for the user pays**: children for parents, the user if they work, parents for a blind child, the home for old-age home residents.
@@ -52,7 +52,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 30. **Nothing about Dost is hardcoded in the code** (27 Nov): words and style come from the docs, the person (her name, family, language) from a profile file, and technical settings (model, voice, timings) from a settings file. Code only reads them.
 
 ## Round 2 (India Runs on Voice)
-31. **Round 2 extends Dost, in the healthcare field** (27 Nov, Vinay). No new idea.
+31. **Round 2 extends Dost under the theme "Everyday access for all"** (27 Nov, Vinay; changed from Healthcare the same day because Dost is a friend for several groups, not a health app). The deck and video show the whole Dost: every core feature (14–20) and every user group, with health as one of the things a friend helps with. The build is one core flow done well, because the brief asks for "one core flow that works end to end".
 32. **Vinay builds the Round 2 prototype alone** (27 Nov). No teammates on the build, so no parallel worker plan.
 33. **Learn from past failures before building** (27 Nov, Vinay): the lessons from Fastforward's comparison with the PayPal gallery (`lessons-from-paypal.md`) are checked against every Round 2 deliverable, the same way as this log.
 
