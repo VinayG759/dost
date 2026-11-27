@@ -56,7 +56,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 32. **Vinay builds the Round 2 prototype alone** (27 Nov). No teammates on the build, so no parallel worker plan.
 33. **Learn from past failures before building** (27 Nov, Vinay): the lessons from Fastforward's comparison with the PayPal gallery (`lessons-from-paypal.md`) are checked against every Round 2 deliverable, the same way as this log.
 34. **Round 2 build: "yaad rakhna" (remember this, remind me later) is the one core flow** (27 Nov, Vinay). Build order: **Ajji first** (Kannada), **then blind users** (multilingual), **the student session last**, only if time allows.
-35. **Completely hands-free, voice only, for all three user groups** (27 Nov, Vinay): no buttons to use Dost; everything is done by speaking. The screen still matters (it explains how Dost works for judges and family), but nobody needs to touch it. Fits decision 5: while Dost is on, it wakes when called by its name. *Open: how the user switches Dost on without touching anything.*
+35. **Completely hands-free, voice only, for all three user groups** (27 Nov, Vinay): no buttons to use Dost; everything is done by speaking. The screen still matters (it explains how Dost works for judges and family), but nobody needs to touch it. Fits decision 5: while Dost is on, it wakes when called by its name. **Switching on** (27 Nov, Vinay): an **account setup at the very beginning** where the user (or family) grants every permission once (microphone, sound, notifications). After that, opening Dost means it is on, and it wakes on its name; nothing needs touching.
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).
