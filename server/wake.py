@@ -1,0 +1,76 @@
+"""Wake on name (decisions 5 and 35): no buttons, Dost wakes when called.
+
+Sits between speech-to-text and the conversation. While asleep, speech
+without Dost's name (the TV, other people) never reaches Claude. Hearing
+the name wakes it; it stays awake while the conversation goes on, and falls
+asleep again after a quiet spell. A due reminder wakes it too, so she can
+answer Dost without saying its name.
+
+The name and its spellings come from the profile, the quiet time from
+settings (decision 30).
+"""
+
+import re
+import time
+import unicodedata
+
+from loguru import logger
+
+from pipecat.frames.frames import (
+    BotStoppedSpeakingFrame,
+    Frame,
+    InterimTranscriptionFrame,
+    TranscriptionFrame,
+)
+from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+
+
+def _words(text: str) -> list[str]:
+    # Keep letters and Indic vowel signs/viramas (category M); split on the rest.
+    cleaned = "".join(ch if unicodedata.category(ch)[0] in "LM" else " " for ch in text.lower())
+    return cleaned.split()
+
+
+class WakeGate:
+    def __init__(self, wake_words: list[str], sleep_after_secs: float, now=time.monotonic):
+        self.wake_words = {w.lower() for w in wake_words}
+        self.sleep_after = sleep_after_secs
+        self.now = now
+        self.awake = False
+        self.last = 0.0
+
+    def wake(self):
+        self.awake, self.last = True, self.now()
+
+    def activity(self):
+        if self.awake:
+            self.last = self.now()
+
+    def hear(self, text: str) -> bool:
+        """True if this sentence should go to Claude."""
+        if self.awake and self.now() - self.last > self.sleep_after:
+            self.awake = False
+            logger.info("WAKE asleep (quiet)")
+        if not self.awake and self.wake_words & set(_words(text)):
+            logger.info("WAKE awake (name heard)")
+            self.awake = True
+        if self.awake:
+            self.last = self.now()
+        return self.awake
+
+
+class WakeFilter(FrameProcessor):
+    def __init__(self, gate: WakeGate, **kwargs):
+        super().__init__(**kwargs)
+        self.gate = gate
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, BotStoppedSpeakingFrame):
+            self.gate.activity()
+        if isinstance(frame, InterimTranscriptionFrame) and not self.gate.awake:
+            return  # partial words while asleep; the final one decides
+        if isinstance(frame, TranscriptionFrame) and not self.gate.hear(frame.text):
+            logger.info(f"WAKE ignored (asleep): {frame.text}")
+            return
+        await self.push_frame(frame, direction)

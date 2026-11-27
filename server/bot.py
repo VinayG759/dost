@@ -43,6 +43,7 @@ import config
 import yaad
 from register import Register
 from reminders import Reminders
+from wake import WakeFilter, WakeGate
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
@@ -79,6 +80,7 @@ async def run_bot(transport):
     tz = ZoneInfo(user["timezone"])
     store = Reminders(Path(__file__).resolve().parent / st["reminders"]["store"], tz)
     context = LLMContext(tools=yaad.make_tools(store, tz))
+    gate = WakeGate(CONFIG.profile["dost"]["wake_words"], st["wake"]["sleep_after_secs"])
     aggregators = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
@@ -94,6 +96,7 @@ async def run_bot(transport):
         [
             transport.input(),
             stt,
+            WakeFilter(gate),  # asleep until she says Dost's name (decision 35)
             aggregators.user(),
             llm,
             register,
@@ -128,7 +131,7 @@ async def run_bot(transport):
         logger.info(f"{user['call_her']} connected")
         # Dost speaks first when a reminder is due (decision 6).
         clock = asyncio.create_task(
-            yaad.clock(store, tz, st["reminders"]["check_every_secs"], task.queue_frames))
+            yaad.clock(store, tz, st["reminders"]["check_every_secs"], task.queue_frames, gate.wake))
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(transport, client):

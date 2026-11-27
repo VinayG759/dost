@@ -82,13 +82,14 @@ def load(settings_path: Path = HERE / "settings.toml") -> Config:
     settings = _toml(settings_path)
     for key in ["llm.model", "llm.thinking", "stt.model", "tts.model", "tts.voice",
                 "tts.pace", "turns.speech_start_secs", "files.prompt", "files.profile",
-                "reminders.store", "reminders.check_every_secs"]:
+                "reminders.store", "reminders.check_every_secs", "wake.sleep_after_secs"]:
         _need(settings, key, settings_path)
 
     base = settings_path.parent
     profile_path = base / settings["files"]["profile"]
     profile = _toml(profile_path)
     for key in ["user.call_her", "user.city", "user.language", "user.language_name", "user.timezone",
+                "dost.name", "dost.wake_words",
                 "family.members", "style.guide", "style.guide_sections", "style.autofix_section"]:
         _need(profile, key, profile_path)
 

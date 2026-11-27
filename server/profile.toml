@@ -26,3 +26,9 @@ guide_sections = [
 ]
 # Section the server uses for instant word swaps before speaking.
 autofix_section = "Auto-fix (read by the Dost server at startup)"
+
+[dost]
+# The name she calls Dost by (decision 5). Dost wakes only when it hears one
+# of these spellings; add any way speech-to-text writes the name.
+name = "Dost"
+wake_words = ["ದೋಸ್ತ್", "ದೋಸ್ತ", "ದೋಸ್ತು", "dost"]

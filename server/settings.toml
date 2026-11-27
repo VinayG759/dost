@@ -30,3 +30,8 @@ profile = "profile.toml"
 store = "../private/reminders.json"
 # How often the clock checks for a reminder that's due.
 check_every_secs = 30
+
+[wake]
+# Decision 35: after this many seconds with nobody talking, Dost goes back to
+# waiting for its name.
+sleep_after_secs = 60

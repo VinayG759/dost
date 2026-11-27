@@ -88,13 +88,14 @@ def make_tools(store: Reminders, tz: ZoneInfo) -> list:
     return [save_reminder, list_reminders, reminder_done, remind_later, cancel_reminder]
 
 
-async def clock(store: Reminders, tz: ZoneInfo, every_secs: float, queue_frames):
+async def clock(store: Reminders, tz: ZoneInfo, every_secs: float, queue_frames, wake=lambda: None):
     """Every few seconds, tell Claude about any reminder that has come due."""
     while True:
         now = datetime.now(tz)
         for r in store.due(now):
             store.mark_announced(r["id"], now)
             logger.info(f"YAAD due #{r['id']}: {r['what']}")
+            wake()  # so she can answer without saying Dost's name
             msg = f"CLOCK reminder_due id={r['id']} what={r['what']!r} repeat={r['repeat']} now={now:%H:%M}"
             await queue_frames([LLMMessagesAppendFrame(
                 messages=[{"role": "user", "content": msg}], run_llm=True)])
