@@ -1,0 +1,13 @@
+services:
+  dost:
+    build: .
+    ports:
+      - "7860:7860"
+    # Keys are optional: without them the page opens and says "key not set".
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - dost-data:/app/private
+volumes:
+  dost-data:

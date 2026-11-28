@@ -1,0 +1,6 @@
+.env
+.env.*
+private/
+server/.venv/
+**/__pycache__/
+.git/

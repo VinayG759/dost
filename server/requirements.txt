@@ -1,0 +1,11 @@
+# The Dost voice server. Versions match the laptop setup that was tested.
+pipecat-ai[anthropic,sarvam,silero,webrtc,runner,local-smart-turn-v3]==1.17.0
+pipecat-ai-prebuilt==1.5.0
+anthropic==1.17.0
+sarvamai==0.1.28
+aiortc==1.17.0
+fastapi==0.165.0
+uvicorn==0.54.0
+python-dotenv==1.2.4
+loguru==0.7.3
+tzdata==2026.6
