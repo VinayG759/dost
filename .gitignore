@@ -1,6 +1,7 @@
 # secrets
 .env
 .env.*
+!.env.example
 
 # voice recordings (private, never public)
 *.mpeg

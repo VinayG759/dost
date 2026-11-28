@@ -1,0 +1,93 @@
+# Dost
+
+**Dost is a voice friend on the phone for older people, blind or low-vision people, and students. Whoever cares for the user pays: children for their parents, parents for a blind child, or the user themselves.**
+
+Nobody touches the screen. You call Dost by its name and talk to it in your own language, the way you talk at home.
+
+This Round 2 prototype builds one flow end to end: **"yaad rakhna"** (remember this, remind me later). You ask Dost by voice to remember something. Dost reads it back and saves it only after your "yes". At the time, Dost speaks first and asks whether it's done.
+
+## Run it
+
+```
+docker compose up
+```
+
+Then open one of these in Chrome:
+
+| Link | Who it's for | Language |
+|---|---|---|
+| http://localhost:7860/ | Ajji, an older woman in Bengaluru (our real user) | Everyday spoken Kannada, in the family register |
+| http://localhost:7860/?user=blind | Any blind or low-vision user | Whatever they speak, mixed the way they speak it (Hindi, Hinglish, Tamil...) |
+
+**Without keys** the page still opens and shows **"Key not set"**. To talk to Dost, copy `.env.example` to `.env`, add a Sarvam key and an Anthropic key, and run `docker compose up` again.
+
+The first time, the browser asks to use the microphone. Allow it once. That is the setup step; after it, nothing needs touching. If the browser blocks sound, the page asks for one tap anywhere.
+
+## How to use it (eyes closed)
+
+1. **Say "Dost".** It wakes on its name. The TV and other voices are ignored while it waits.
+2. **Say what to remember**, in your own words. For example, in Kannada: *"Dost, naale belige entoovarege sugar maatre nenpu maadu"* (remind me about my sugar tablet at 8:30 tomorrow morning). Or in Hinglish: *"Dost, kal subah nau baje bijli ka bill bharna yaad dila dena"* (remind me to pay the electricity bill at 9 tomorrow morning).
+3. **Dost reads it back** and asks one question at a time (once or every day? is that right?). It saves only after you say yes.
+4. **At the time, Dost speaks first.** Say "done" ("aaytu", "ho gaya") or "later, in 10 minutes".
+
+You can also ask what's coming up, or cancel a reminder. The page shows the coming reminders and what's been done, for the family.
+
+To try it quickly, ask for a reminder "in two minutes", say yes, and wait.
+
+## What is real here, and what is not yet
+
+- **Real:** live speech-to-text, Claude writing every reply on the spot (nothing is pre-written), a live voice, waking on Dost's name, saving reminders, and Dost speaking first when one is due.
+- **The real product is an Android app.** This web page stands in for it, so the prototype starts with one command.
+- **Reminders are spoken only while the page is open.** On Android they will use the phone's alarms, which ring even when an app is closed.
+- **While Dost is on, room audio goes to Sarvam's speech-to-text** so it can hear its name. On Android, a wake-word engine on the phone will listen for the name instead, and only speech after it will be sent.
+- Students (a spoken session about that day's class), the camera, calling family and the daily check-in are part of Dost, but not part of this prototype.
+
+## How it works
+
+```
+browser mic ──WebRTC──> our server ──> Sarvam speech-to-text (live; Kannada for Ajji, detects the language for others)
+                                         │
+                            wake on name ┘ (asleep: speech without "Dost" is dropped)
+                                         │
+                                         v
+                         Claude (Haiku, thinking off) + reminder tools
+                                         │
+                   word fixes for Ajji ──┤ (never-say list, from the style guide)
+                                         v
+browser speaker <──WebRTC── Sarvam voice (Kannada voice for Ajji; multilingual voice for others)
+
+a clock in the server checks reminders every 30 s ──> tells Claude one is due ──> Dost speaks first
+```
+
+- Only the server holds the keys. The phone or browser never sees them.
+- Each stage streams, so Dost starts speaking before Claude has finished writing.
+- If you talk over Dost, it stops at once and remembers only what you actually heard.
+
+## Nothing is hardcoded
+
+Code only reads files. To change Dost, edit these, not the code:
+
+| File | What it holds |
+|---|---|
+| `server/settings.toml` | Model, voice, timings, and the list of profiles |
+| `server/profile.toml`, `server/profile-blind.toml` | One kind of user: language, Dost's name and how speech-to-text spells it, voice, prompt |
+| `server/prompts/*.md` | Dost's personality for each user, plus `shared.md`: the rules every user shares (reminders, safety) |
+| `docs/spoken-kannada-guide.md` | How Ajji's family really talks, the never-say list, and the automatic word fixes |
+
+If any of these files is broken, the server stops and names the file and the line.
+
+## Development without Docker
+
+```
+cd server
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt      (on Linux or Mac: .venv/bin/pip)
+.venv/Scripts/python bot.py -t webrtc
+.venv/Scripts/python -m pytest -q
+```
+
+## Safety rules Dost follows
+
+- It never gives a dose and never diagnoses. It repeats only what the doctor said.
+- It saves medicines by the user's own names for them, never chemical names.
+- It never pretends: anything it can't do yet, it says so.
