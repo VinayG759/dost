@@ -101,6 +101,10 @@ def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None 
     settings = {**settings, "tts": {**settings["tts"], **profile.get("tts", {})}}
     settings["reminders"] = {**settings["reminders"],
                              "store": settings["reminders"]["store"].format(profile=name)}
+    if profile.get("features", {}).get("class_notes"):
+        _need(settings, "classes.folder", settings_path)
+        settings["classes"] = {**settings["classes"],
+                               "folder": settings["classes"]["folder"].format(profile=name)}
 
     # Word-by-word style is optional (decision 4a: only Ajji has it).
     picked, autofix = [], []

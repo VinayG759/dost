@@ -30,6 +30,7 @@ shared_prompt = "prompts/shared.md"
 default = "ajji"
 ajji = "profile.toml"
 blind = "profile-blind.toml"
+student = "profile-student.toml"
 
 [reminders]
 # Yaad rakhna (decision 34). One file per profile; path relative to this
@@ -42,3 +43,9 @@ check_every_secs = 30
 # Decision 35: after this many seconds with nobody talking, Dost goes back to
 # waiting for its name.
 sleep_after_secs = 60
+
+[classes]
+# Students' class notes, one text file per day. Path relative to this file;
+# git-ignored. A class longer than max_chars keeps its start and end.
+folder = "../private/classes-{profile}"
+max_chars = 30000

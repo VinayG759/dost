@@ -6,6 +6,8 @@ Nobody touches the screen. You call Dost by its name and talk to it in your own 
 
 This Round 2 prototype builds one flow end to end: **"yaad rakhna"** (remember this, remind me later). You ask Dost by voice to remember something. Dost reads it back and saves it only after your "yes". At the time, Dost speaks first and asks whether it's done.
 
+For students it also has **class mode**: Dost listens quietly in class, then talks the student through that day's class in their own language.
+
 ## Run it
 
 ```
@@ -18,6 +20,7 @@ Then open one of these in Chrome:
 |---|---|---|
 | http://localhost:7860/ | Ajji, an older woman in Bengaluru (our real user) | Everyday spoken Kannada, in the family register |
 | http://localhost:7860/?user=blind | Any blind or low-vision user | Whatever they speak, mixed the way they speak it (Hindi, Hinglish, Tamil...) |
+| http://localhost:7860/?user=student | A student: Dost listens in class, then talks them through it | Whatever they speak |
 
 **Without keys** the page still opens and shows **"Key not set"**. To talk to Dost, copy `.env.example` to `.env`, add a Sarvam key and an Anthropic key, and run `docker compose up` again.
 
@@ -32,6 +35,11 @@ The first time, the browser asks to use the microphone. Allow it once. That is t
 
 You can also ask what's coming up, or cancel a reminder. The page shows the coming reminders and what's been done, for the family.
 
+**Students** (`?user=student`):
+1. *"Dost, class shuru"* (class is starting): Dost says one short line, then stays silent and saves what it hears, with the time.
+2. *"Dost, class khatam"* (class is over): Dost stops saving.
+3. *"Aaj ki class samjhao"* (explain today's class): a spoken session, one idea at a time, with small questions back to you. Cut in with your own question any time.
+
 To try it quickly, ask for a reminder "in two minutes", say yes, and wait.
 
 ## What is real here, and what is not yet
@@ -40,7 +48,8 @@ To try it quickly, ask for a reminder "in two minutes", say yes, and wait.
 - **The real product is an Android app.** This web page stands in for it, so the prototype starts with one command.
 - **Reminders are spoken only while the page is open.** On Android they will use the phone's alarms, which ring even when an app is closed.
 - **While Dost is on, room audio goes to Sarvam's speech-to-text** so it can hear its name. On Android, a wake-word engine on the phone will listen for the name instead, and only speech after it will be sent.
-- Students (a spoken session about that day's class), the camera, calling family and the daily check-in are part of Dost, but not part of this prototype.
+- **In class mode, the whole class goes through speech-to-text**, so it costs as long as the class runs. Notes stay on our server, one file per day.
+- The camera, calling family and the daily check-in are part of Dost, but not part of this prototype.
 
 ## How it works
 
@@ -70,7 +79,7 @@ Code only reads files. To change Dost, edit these, not the code:
 | File | What it holds |
 |---|---|
 | `server/settings.toml` | Model, voice, timings, and the list of profiles |
-| `server/profile.toml`, `server/profile-blind.toml` | One kind of user: language, Dost's name and how speech-to-text spells it, voice, prompt |
+| `server/profile.toml`, `server/profile-blind.toml`, `server/profile-student.toml` | One kind of user: language, Dost's name and how speech-to-text spells it, voice, prompt |
 | `server/prompts/*.md` | Dost's personality for each user, plus `shared.md`: the rules every user shares (reminders, safety) |
 | `docs/spoken-kannada-guide.md` | How Ajji's family really talks, the never-say list, and the automatic word fixes |
 

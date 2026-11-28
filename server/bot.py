@@ -11,6 +11,7 @@ Decisions 26-28 in docs/decisions.md:
 Run:   .venv/Scripts/python bot.py -t webrtc
 Open:  http://localhost:7860/            (Ajji)
        http://localhost:7860/?user=blind (a blind user, any language)
+       http://localhost:7860/?user=student (a student: class mode, any language)
 """
 
 import asyncio
@@ -44,6 +45,7 @@ from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
 from pipecat.transports.base_transport import TransportParams
 
+import classes
 import config
 import yaad
 from register import Register
@@ -66,6 +68,12 @@ class Profile:
         self.tz = ZoneInfo(self.config.profile["user"]["timezone"])
         self.store = Reminders(HERE / self.config.settings["reminders"]["store"], self.tz)
         self.gate = None  # set while a conversation is live, for the page
+        settings = self.config.settings
+        self.has_classes = bool(self.config.profile.get("features", {}).get("class_notes"))
+        self.class_gate = classes.ClassGate(self.config.profile["dost"]["wake_words"])
+        self.notes = (classes.ClassNotes(HERE / settings["classes"]["folder"], self.tz,
+                                         settings["classes"]["max_chars"])
+                      if self.has_classes else None)
 
 
 PROFILES = {n: Profile(n) for n in config.profile_names()}
@@ -96,6 +104,7 @@ async def state(user: str | None = None):
         "name": p.config.profile["dost"]["name"],
         "missing_keys": missing_keys(),
         "awake": bool(p.gate and p.gate.awake),
+        "recording_class": p.class_gate.recording,
         "upcoming": [{"what": r["what"], "repeat": r["repeat"], "when": when(r["due"])}
                      for r in p.store.upcoming() if not r["announced"]],
         "history": [{"what": h["what"], "when": when(h["done_at"])}
@@ -135,7 +144,10 @@ async def run_bot(transport, p: Profile):
     register = LLMTextProcessor(text_transforms=[("*", Register(cfg.autofix).transform)])
 
     tz, store = p.tz, p.store
-    context = LLMContext(tools=yaad.make_tools(store, tz))
+    tools = yaad.make_tools(store, tz)
+    if p.has_classes:
+        tools += classes.make_tools(p.class_gate, p.notes, tz)
+    context = LLMContext(tools=tools)
     gate = WakeGate(cfg.profile["dost"]["wake_words"], st["wake"]["sleep_after_secs"])
     p.gate = gate
     aggregators = LLMContextAggregatorPair(
@@ -154,6 +166,8 @@ async def run_bot(transport, p: Profile):
             transport.input(),
             stt,
             *([FollowLanguage()] if auto else []),
+            # In class, save what's taught and stay silent (decision 23).
+            *([classes.ClassRecorder(p.class_gate, p.notes, tz)] if p.has_classes else []),
             WakeFilter(gate),  # asleep until they say Dost's name (decision 35)
             aggregators.user(),
             llm,
@@ -193,6 +207,7 @@ async def run_bot(transport, p: Profile):
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(transport, client):
+        p.class_gate.recording = False  # a dropped connection ends class mode
         if clock:
             clock.cancel()
         await task.cancel()
