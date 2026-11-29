@@ -250,3 +250,10 @@ def test_stories_run_longer_and_dost_says_it_is_thinking(name):
 def test_dost_speaks_a_little_slower_than_normal():
     pace = config.load().settings["tts"]["pace"]
     assert 0.85 <= pace < 1.0  # slower, but not dragged
+
+
+@pytest.mark.parametrize("name", ["ajji", "blind", "student"])
+def test_questions_and_feelings_are_clear_from_the_words(name):
+    prompt = config.load(profile_name=name).system_prompt
+    assert "whether you're asking or telling" in prompt
+    assert "Show feeling the way a friend does" in prompt
