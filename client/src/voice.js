@@ -5,15 +5,15 @@
 import { PipecatClient, RTVIEvent } from "@pipecat-ai/client-js";
 import { WebSocketTransport, ProtobufFrameSerializer } from "@pipecat-ai/websocket-transport";
 
-export function wsUrl(user, base = location, setup = false) {
+export function wsUrl(user, base = location, setup = false, token = "") {
   const proto = base.protocol === "https:" ? "wss" : "ws";
-  const q = setup ? "setup=1" : `user=${encodeURIComponent(user || "")}`;
+  const q = setup ? "setup=1" : `user=${encodeURIComponent(user || "")}&token=${encodeURIComponent(token || "")}`;
   return `${proto}://${base.host}/ws?${q}`;
 }
 
 // Starts a conversation. Callbacks: onState("connecting"|"ready"|"ended"|"replaced"|"key-not-set"|"error"),
 // onUser(text), onDost(text). Returns { stop }.
-export async function startDost({ user, setup = false, server, onState = () => {}, onUser = () => {}, onDost = () => {}, onMessage = () => {} }) {
+export async function startDost({ user, token, setup = false, server, onState = () => {}, onUser = () => {}, onDost = () => {}, onMessage = () => {} }) {
   const transport = new WebSocketTransport({
     serializer: new ProtobufFrameSerializer(),
     recorderSampleRate: 16000,
@@ -34,7 +34,7 @@ export async function startDost({ user, setup = false, server, onState = () => {
     },
   });
   onState("connecting");
-  await client.connect({ wsUrl: wsUrl(user, server || location, setup) });
+  await client.connect({ wsUrl: wsUrl(user, server || location, setup, token) });
 
   // The transport reconnects on its own; codes 4001/4002 must stop it, or two tabs fight forever.
   const ws = transport._ws || transport.ws;

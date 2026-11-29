@@ -25,7 +25,7 @@ def seed(accounts: Accounts) -> list[str]:
         accounts.create_person(kind="older", language="kn-IN", name="Gangamma", dost_name="Dost",
                                family=[{"name": "Vinay", "relation": "mommaga (grandson)",
                                         "phone": os.environ.get("AJJI_FAMILY_PHONE", "+910000000000")}],
-                               person_id="ajji")
+                               person_id="ajji", call_them="Ajji")
         made.append("person ajji")
     if "blind" not in people:
         accounts.create_person(kind="blind", language="hi-IN", name="Ravi", dost_name="Mitra",

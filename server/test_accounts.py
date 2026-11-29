@@ -90,3 +90,21 @@ def test_accounts_survive_a_restart(tmp_path):
     a.add_login("ajji", "s3cret-pass", role="person", people=["ajji"])
     b = Accounts(tmp_path / "accounts.json")
     assert b.who(b.sign_in("ajji", "s3cret-pass"))["people"] == ["ajji"]
+
+
+def test_existing_username_cannot_be_taken_over(acc):
+    make_ajji(acc)
+    acc.add_login("vinay", "guardian-pass", role="guardian", people=["ajji"])
+    with pytest.raises(AccountError, match="taken"):
+        acc.add_login("vinay", "attacker-pass", role="person", people=["ajji"])
+    assert acc.who(acc.sign_in("vinay", "guardian-pass"))["role"] == "guardian"
+
+
+def test_what_dost_calls_them_defaults_to_their_name(acc):
+    p = acc.create_person(kind="older", language="kn-IN", name="Shivanna", dost_name="Dost", family=[])
+    assert p["call_them"] == "Shivanna"
+    assert make_ajji_called(acc)["call_them"] == "Ajji"
+
+
+def make_ajji_called(acc):
+    return acc.create_person(kind="older", language="kn-IN", name="Gangamma", dost_name="Dost", family=[], call_them="Ajji")
