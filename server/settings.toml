@@ -60,6 +60,9 @@ student = "student"
 store = "../private/reminders-{profile}.json"
 # How often the clock checks for a reminder that's due.
 check_every_secs = 30
+# Decision 44: no answer -> ask again this many minutes after the first ask,
+# then stop and show "no answer" to the guardian. Never alerts the family.
+repeat_after_minutes = [20, 60]
 
 [wake]
 # Decision 35: after this many seconds with nobody talking, Dost goes back to

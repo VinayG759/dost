@@ -46,6 +46,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMUserAggregatorParams,
 )
 from pipecat.processors.aggregators.llm_text_processor import LLMTextProcessor
+from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 from pipecat.serializers.protobuf import ProtobufFrameSerializer
 from pipecat.services.anthropic.llm import AnthropicLLMService
 from pipecat.services.sarvam.stt import SarvamSTTService
@@ -290,7 +291,14 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
     register = LLMTextProcessor(text_transforms=[("*", Register(cfg.autofix).transform)])
 
     tz, store = p.tz, p.store
-    tools = yaad.make_tools(store, tz)
+    task = None
+
+    async def notify(data: dict):
+        # Tells the app (RTVI server message): reminder_due, reminder_closed, call...
+        if task:
+            await task.queue_frames([RTVIServerMessageFrame(data=data)])
+
+    tools = yaad.make_tools(store, tz, notify)
     if p.has_classes:
         tools += classes.make_tools(p.class_gate, p.notes, tz)
     context = LLMContext(tools=tools)
@@ -373,7 +381,8 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
         logger.info(f"{p.key} connected")
         # Dost speaks first when a reminder is due (decision 6).
         clock = asyncio.create_task(
-            yaad.clock(store, tz, st["reminders"]["check_every_secs"], task.queue_frames, gate.wake))
+            yaad.clock(store, tz, st["reminders"]["check_every_secs"], task.queue_frames, gate.wake,
+                       ask_again_after=st["reminders"]["repeat_after_minutes"], notify=notify))
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(transport, client):

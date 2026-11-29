@@ -115,3 +115,87 @@ def test_reminders_survive_a_restart(tmp_path):
     Reminders(tmp_path / "r.json", IST).add("sugar maatre", at(28, 8), "daily")
     [r] = Reminders(tmp_path / "r.json", IST).upcoming()
     assert r["what"] == "sugar maatre" and r["repeat"] == "daily"
+
+
+# --- no answer: ask again after 20 and 60 minutes, then stop (decision 44) ---
+
+def announced(store, repeat="once"):
+    r = store.add("sugar maatre", at(27, 21, 0), repeat)
+    store.mark_announced(r["id"], at(27, 21, 0))
+    return r["id"]
+
+
+def test_no_answer_is_asked_again_at_20_and_60_minutes_then_stops(store):
+    rid = announced(store)
+    assert store.ask_again(at(27, 21, 19), [20, 60]) == []
+    assert [r["id"] for r in store.ask_again(at(27, 21, 20), [20, 60])] == [rid]
+    assert store.ask_again(at(27, 21, 40), [20, 60]) == []
+    again = store.ask_again(at(27, 22, 0), [20, 60])
+    assert [r["id"] for r in again] == [rid] and again[0]["status"] == "no answer"
+    assert store.ask_again(at(28, 9, 0), [20, 60]) == []  # stops; never alerts anyone
+
+
+def test_an_answer_stops_the_asking(store):
+    rid = announced(store)
+    store.done(rid, at(27, 21, 5))
+    assert store.ask_again(at(27, 21, 20), [20, 60]) == []
+    rid = announced(store)
+    store.later(rid, 10, at(27, 21, 5))
+    assert store.ask_again(at(27, 21, 20), [20, 60]) == []
+
+
+def test_no_answer_survives_a_restart_for_the_guardian(tmp_path):
+    s = Reminders(tmp_path / "r.json", IST)
+    announced(s)
+    s.ask_again(at(27, 21, 20), [20, 60])
+    s.ask_again(at(27, 22, 0), [20, 60])
+    assert [r["status"] for r in Reminders(tmp_path / "r.json", IST).upcoming()] == ["no answer"]
+
+
+def test_a_daily_reminder_is_asked_again_and_tomorrow_starts_fresh(store):
+    rid = announced(store, "daily")
+    assert [r["id"] for r in store.ask_again(at(27, 21, 20), [20, 60])] == [rid]
+    store.mark_announced(rid, at(28, 21, 0))  # tomorrow's turn
+    assert store.ask_again(at(28, 21, 10), [20, 60]) == []
+
+
+def test_the_clock_tells_claude_and_the_app(store):
+    import asyncio
+    import yaad
+    store.add("bill", at(27, 21, 0), "once")
+    frames, told = [], []
+
+    async def queue(fs):
+        frames.extend(fs)
+
+    async def notify(d):
+        told.append(d)
+
+    asyncio.run(yaad.tick(store, IST, queue, ask_again_after=[20, 60], notify=notify, now=at(27, 21, 0)))
+    asyncio.run(yaad.tick(store, IST, queue, ask_again_after=[20, 60], notify=notify, now=at(27, 21, 20)))
+    texts = [f.messages[0]["content"] for f in frames]
+    assert "asked_before" not in texts[0] and "asked_before=1" in texts[1]
+    assert told == [{"type": "reminder_due", "id": 1, "what": "bill", "time": "21:00"},
+                    {"type": "reminder_due", "id": 1, "what": "bill", "time": "21:20"}]
+
+
+def test_done_and_later_tell_the_app(store):
+    import asyncio
+    from types import SimpleNamespace
+    import yaad
+    told = []
+
+    async def notify(d):
+        told.append(d)
+
+    async def result(_):
+        pass
+
+    tools = {t.__name__: t for t in yaad.make_tools(store, IST, notify)}
+    a = store.add("bill", at(27, 21, 0), "once")["id"]
+    b = store.add("call", at(27, 21, 0), "once")["id"]
+    p = SimpleNamespace(result_callback=result, function_name="x", arguments={})
+    asyncio.run(tools["reminder_done"](p, reminder_id=a))
+    asyncio.run(tools["remind_later"](p, reminder_id=b, minutes=10))
+    assert told == [{"type": "reminder_closed", "id": a, "result": "done"},
+                    {"type": "reminder_closed", "id": b, "result": "later"}]

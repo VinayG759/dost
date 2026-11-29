@@ -107,7 +107,7 @@ def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None 
     settings = _toml(settings_path)
     for k in ["llm.model", "llm.thinking", "stt.model", "tts.model", "tts.voice",
                 "tts.pace", "turns.speech_start_secs", "files.shared_prompt", "profiles.default",
-                "reminders.store", "reminders.check_every_secs", "wake.sleep_after_secs",
+                "reminders.store", "reminders.check_every_secs", "reminders.repeat_after_minutes", "wake.sleep_after_secs",
                 "wake.min_chars", "audio.in_rate", "audio.out_rate", "server.host", "server.port",
                 "voice.model", "voice.store", "voice.threshold", "voice.min_secs",
                 "voice.preroll_secs", "voice.enrol_min_secs"]:

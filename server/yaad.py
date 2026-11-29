@@ -17,9 +17,14 @@ from pipecat.services.llm_service import FunctionCallParams
 from reminders import ReminderError, Reminders, resolve_when
 
 
-def make_tools(store: Reminders, tz: ZoneInfo) -> list:
+def make_tools(store: Reminders, tz: ZoneInfo, notify=None) -> list:
+    """notify(dict): an async callback that tells the app (reminder_closed)."""
     def now() -> datetime:
         return datetime.now(tz)
+
+    async def tell(data: dict):
+        if notify:
+            await notify(data)
 
     async def reply(params: FunctionCallParams, fn):
         try:
@@ -64,6 +69,7 @@ def make_tools(store: Reminders, tz: ZoneInfo) -> list:
             reminder_id: The id from the CLOCK message or list_reminders.
         """
         await reply(params, lambda: store.done(reminder_id, now()) or {"done": reminder_id})
+        await tell({"type": "reminder_closed", "id": reminder_id, "result": "done"})
 
     async def remind_later(params: FunctionCallParams, reminder_id: int, minutes: int):
         """Remind her again after some minutes, when she says "later".
@@ -76,6 +82,7 @@ def make_tools(store: Reminders, tz: ZoneInfo) -> list:
             r = store.later(reminder_id, minutes, now())
             return {"later": r["id"], "when": f"{datetime.fromisoformat(r['due']):%H:%M}"}
         await reply(params, run)
+        await tell({"type": "reminder_closed", "id": reminder_id, "result": "later"})
 
     async def cancel_reminder(params: FunctionCallParams, reminder_id: int):
         """Delete a reminder she no longer wants.
@@ -88,15 +95,33 @@ def make_tools(store: Reminders, tz: ZoneInfo) -> list:
     return [save_reminder, list_reminders, reminder_done, remind_later, cancel_reminder]
 
 
-async def clock(store: Reminders, tz: ZoneInfo, every_secs: float, queue_frames, wake=lambda: None):
-    """Every few seconds, tell Claude about any reminder that has come due."""
+async def clock(store: Reminders, tz: ZoneInfo, every_secs: float, queue_frames,
+                wake=lambda: None, ask_again_after=(), notify=None):
+    """Every few seconds, tell Claude about any reminder that has come due, and
+    ask again about one she hasn't answered (decision 44). notify(dict) tells
+    the app (reminder_due)."""
     while True:
-        now = datetime.now(tz)
-        for r in store.due(now):
-            store.mark_announced(r["id"], now)
-            logger.info(f"YAAD due #{r['id']}: {r['what']}")
-            wake()  # so she can answer without saying Dost's name
-            msg = f"CLOCK reminder_due id={r['id']} what={r['what']!r} repeat={r['repeat']} now={now:%H:%M}"
-            await queue_frames([LLMMessagesAppendFrame(
-                messages=[{"role": "user", "content": msg}], run_llm=True)])
+        await tick(store, tz, queue_frames, wake, ask_again_after, notify)
         await asyncio.sleep(every_secs)
+
+
+async def tick(store: Reminders, tz: ZoneInfo, queue_frames, wake=lambda: None,
+               ask_again_after=(), notify=None, now: datetime | None = None):
+    now = now or datetime.now(tz)
+    due = []
+    for r in store.due(now):
+        store.mark_announced(r["id"], now)
+        due.append((r, 1))
+    for r in store.ask_again(now, list(ask_again_after)):
+        due.append((r, r["asks"]))
+    for r, ask in due:
+        logger.info(f"YAAD due #{r['id']} (ask {ask}): {r['what']}")
+        wake()  # so she can answer without saying Dost's name
+        again = f" asked_before={ask - 1}" if ask > 1 else ""
+        msg = (f"CLOCK reminder_due id={r['id']} what={r['what']!r} repeat={r['repeat']}"
+               f"{again} now={now:%H:%M}")
+        await queue_frames([LLMMessagesAppendFrame(
+            messages=[{"role": "user", "content": msg}], run_llm=True)])
+        if notify:
+            await notify({"type": "reminder_due", "id": r["id"], "what": r["what"],
+                          "time": f"{now:%H:%M}"})

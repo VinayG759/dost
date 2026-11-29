@@ -94,6 +94,8 @@ class Reminders:
 
     def mark_announced(self, rid: int, now: datetime):
         r = self._get(rid)
+        # Decision 44: remember when Dost asked, so it can ask again if no answer.
+        r["asked_at"], r["asks"], r["status"] = now.isoformat(), 1, "waiting"
         if r["repeat"] == "daily":
             nxt = datetime.fromisoformat(r["due"])
             while nxt <= now:
@@ -103,8 +105,34 @@ class Reminders:
             r["announced"] = True
         self._save()
 
+    def ask_again(self, now: datetime, after_minutes: list[int]) -> list[dict]:
+        """Decision 44: reminders she hasn't answered, due to be asked again
+        (after_minutes counts from the first time Dost asked). After the last
+        ask the status is "no answer", and Dost stops asking."""
+        out = []
+        for r in self.data["reminders"]:
+            if r.get("status") != "waiting":
+                continue
+            n = r["asks"]  # asks made so far, the first included
+            if n - 1 >= len(after_minutes):
+                continue
+            if now >= datetime.fromisoformat(r["asked_at"]) + timedelta(minutes=after_minutes[n - 1]):
+                r["asks"] = n + 1
+                if r["asks"] - 1 == len(after_minutes):
+                    r["status"] = "no answer"
+                out.append(r)
+        if out:
+            self._save()
+        return out
+
+    @staticmethod
+    def _answered(r: dict):
+        for k in ("asked_at", "asks", "status"):
+            r.pop(k, None)
+
     def later(self, rid: int, minutes: int, now: datetime) -> dict:
         r = self._get(rid)
+        self._answered(r)
         if r["repeat"] == "daily":  # the daily one stays; add a one-off copy
             return self.add(r["what"], now + timedelta(minutes=minutes), "once")
         r["due"], r["announced"] = (now + timedelta(minutes=minutes)).isoformat(), False
@@ -114,6 +142,7 @@ class Reminders:
     def done(self, rid: int, now: datetime):
         r = self._get(rid)
         self.data["history"].append({"what": r["what"], "done_at": now.isoformat()})
+        self._answered(r)
         if r["repeat"] == "once":
             self.data["reminders"].remove(r)
         self._save()
