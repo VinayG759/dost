@@ -82,6 +82,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 58. **The app moves smoothly** (29 Nov, Tharun): a new screen fades and rises in, its parts ease in one after another, the reminder and call screens fade in, chat lines pop in, and buttons answer a touch at once. A redraw of the same screen stays still, and everything is off when the phone asks for reduced motion.
 59. **A clear request switches the language at once** (29 Nov, Tharun's phone test): "talk in English" is their yes, so Dost switches straight away; it asks first only when someone just starts speaking another language. Replaces part of decision 51.
 60. **The phone's internet going on and off never restarts Dost** (29 Nov, Tharun's phone test): the app used to redraw on every online/offline change, which ended and restarted the voice link twice; on the phone the restarted link could come back deaf. The link shows its own state ("can't reach the Dost server"), so the online/offline handling is gone.
+61. **The screen stays on while Dost is open** (29 Nov, Tharun's phone test): his phone slept after 30 seconds, which pauses the app and its microphone mid-conversation. The Android app keeps the screen on while it is in front; closing Dost lets the phone sleep as usual.
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).
