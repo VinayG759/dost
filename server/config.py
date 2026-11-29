@@ -107,7 +107,7 @@ def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None 
     person: an accounts person, applied on top. key: names this user's files
     (reminders, voiceprint, class notes); defaults to the profile name."""
     settings = _toml(settings_path)
-    for k in ["llm.model", "llm.thinking", "stt.model", "tts.model", "tts.voice",
+    for k in ["llm.model", "stt.model", "tts.model", "tts.voice",
                 "tts.pace", "turns.speech_start_secs", "files.shared_prompt", "files.speech_prompt", "profiles.default",
                 "reminders.store", "reminders.check_every_secs", "reminders.repeat_after_minutes", "wake.sleep_after_secs",
                 "wake.min_chars", "audio.in_rate", "audio.out_rate", "server.host", "server.port",
@@ -127,9 +127,9 @@ def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None 
         profile = apply_person(profile, person, settings.get("languages", {}), extra_wake_words)
     key = key or name
 
-    # A profile may override speech-to-text or the voice (e.g. mixed-speech mode).
-    settings = {**settings, "tts": {**settings["tts"], **profile.get("tts", {})},
-                "stt": {**settings["stt"], **profile.get("stt", {})},
+    # A profile can override speech-to-text, the voice and the model, table by
+    # table (e.g. mixed-speech mode, or Sonnet for setup).
+    settings = {**settings, **{t: {**settings[t], **profile.get(t, {})} for t in ("stt", "tts", "llm")},
                 "voice": {**settings["voice"],
                           "store": settings["voice"]["store"].format(profile=key)}}
     settings["reminders"] = {**settings["reminders"],

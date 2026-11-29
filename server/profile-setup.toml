@@ -13,3 +13,8 @@ wake_words = ["dost"]
 
 [files]
 prompt = "prompts/setup.md"
+
+[llm]
+# Setup is one conversation per person, and Sonnet speaks far more naturally
+# than Haiku there (Kannada probe, 29 Nov); it can be a little slower.
+model = "claude-sonnet-5-5"

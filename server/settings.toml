@@ -2,9 +2,18 @@
 # Change a value, restart the server. Keys stay in .env, never here.
 
 [llm]
+# Which model writes Dost's replies; a profile can name another (setup uses Sonnet).
 model = "claude-haiku-5-5"
-# "disabled": first word in ~0.6 s instead of 2.5-4.7 s (probe, 26 Nov).
-thinking = "disabled"
+
+# Settings sent to Pipecat for each model, as-is. A model with none gets
+# Pipecat's fastest documented setting for it.
+[models."claude-haiku-5-5"]
+# First word in ~0.6 s instead of 2.5-4.7 s (probe, 26 Nov).
+thinking = { type = "disabled" }
+
+[models."claude-sonnet-5-5"]
+# Pipecat's default for it is "between_tools", its fastest setting. Used for the
+# one-time setup conversation, where natural speech matters more than speed.
 
 [stt]
 model = "saaras:v4"
@@ -50,6 +59,13 @@ password_digits = 8
 older = "ajji"
 blind = "blind"
 student = "student"
+
+[spoken_guides."kn-IN"]
+# How people really speak a language, for the setup conversation (decision 2:
+# everyday, never bookish). Path relative to this file. Only the sections that
+# describe spoken forms: the family "nee" register is Ajji's, not a stranger's.
+guide = "../docs/spoken-kannada-guide.md"
+sections = ["Standard (written) → spoken (how she says it)"]
 
 [languages]
 # Language names for the prompts, by Sarvam code (decision 2: chosen at setup).

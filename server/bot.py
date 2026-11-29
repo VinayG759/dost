@@ -46,7 +46,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
-from pipecat.frames.frames import LLMMessagesAppendFrame, STTUpdateSettingsFrame, TTSUpdateSettingsFrame
+from pipecat.frames.frames import EndFrame, LLMMessagesAppendFrame, STTUpdateSettingsFrame, TTSUpdateSettingsFrame
 from pipecat.processors.aggregators.llm_text_processor import LLMTextProcessor
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 from pipecat.serializers.protobuf import ProtobufFrameSerializer
@@ -267,13 +267,11 @@ async def ws(websocket: WebSocket, user: str | None = None, token: str | None = 
         return
     p = profile_for(user)
     if p.live:  # one live Dost per profile: a new connection ends the old one
-        old_ws, old_task = p.live
+        _, old_task = p.live
         logger.info(f"{p.key}: a new connection replaces the old one")
-        try:
-            await old_ws.close(code=4002, reason="replaced")
-        except RuntimeError:
-            pass  # already closed
-        await old_task.cancel()
+        # Tell the old app why, then end it cleanly, so it doesn't reconnect.
+        await old_task.queue_frames([RTVIServerMessageFrame(data={"type": "end", "reason": "replaced"}),
+                                     EndFrame()])
     await run_bot(transport, websocket, p)
 
 
@@ -291,8 +289,8 @@ def claude(st: dict, system_prompt: str) -> AnthropicLLMService:
         api_key=os.environ["ANTHROPIC_API_KEY"],
         settings=AnthropicLLMService.Settings(
             model=st["llm"]["model"],
-            thinking=AnthropicLLMService.ThinkingConfig(type=st["llm"]["thinking"]),
             system_instruction=system_prompt,
+            **st["models"].get(st["llm"]["model"], {}),
         ),
     )
 
@@ -439,19 +437,13 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
 
 
 def spoken_style(code: str) -> str | None:
-    """How people really speak a language, from its family-written guide, for
-    the setup conversation (decision 2: everyday, never bookish). Only the
-    sections that describe spoken forms; Ajji's family-register rules stay hers."""
-    for kind_profile in SETTINGS["kinds"].values():
-        prof = config.load(profile_name=kind_profile).profile
-        style = prof.get("style")
-        if not style or prof["user"]["language"] != code:
-            continue
-        guide = (HERE / style["guide"]).resolve()
-        sections = config.markdown_sections(guide.read_text(encoding="utf-8"))
-        keep = [s for s in style.get("setup_sections", []) if s in sections]
-        return "\n\n".join(f"## {s}\n{sections[s]}" for s in keep) or None
-    return None
+    """How people really speak this language, from its family-written guide
+    ([spoken_guides] in settings), for the setup conversation (decision 2)."""
+    g = SETTINGS.get("spoken_guides", {}).get(code)
+    if not g:
+        return None
+    sections = config.markdown_sections((HERE / g["guide"]).read_text(encoding="utf-8"))
+    return "\n\n".join(f"## {name}\n{sections[name]}" for name in g["sections"])
 
 
 async def run_setup(transport):

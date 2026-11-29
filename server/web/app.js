@@ -38,7 +38,6 @@ const store = {
 };
 let STR = {}, lang = store.get("lang", null), token = store.get("token", null), me = null;
 let draft = store.get("draft", { family: [] });
-let live = null; // the running conversation
 const app = document.getElementById("app");
 // Where the Dost server is. Empty on the web (same address); the Android app sets it in config.js.
 const BASE = (window.DOST_SERVER || "").replace(/\/$/, "");
@@ -109,22 +108,49 @@ async function recordWav(seconds, onTick) {
 }
 
 // ---- conversation ----
-let stopping = Promise.resolve();
-// Fully closes a conversation (and frees the mic) before another can start.
-function stopLive() { if (live) { const l = live; live = null; stopping = Promise.resolve(l.stop()).catch(() => {}); } return stopping; }
-async function talk({ user, setup = false, onUser, onDost, onMessage, onState }) {
-  await stopLive();
-  await new Promise((r) => setTimeout(r, 300)); // let the phone release the mic
-  try {
-    live = await startDost({ user, token, setup, server: BASE ? new URL(BASE) : undefined, onUser, onDost, onState, onMessage: (m) => { handleMessage(m); onMessage && onMessage(m); } });
-  } catch (e) { onState && onState("error", e); }
-}
-function handleMessage(m) {
-  if (!m || !m.type) return;
-  if (m.type === "reminder_due") showReminder(m);
-  if (m.type === "reminder_closed") hideOverlay();
-  if (m.type === "call") showCall(m);
-}
+// One voice conversation at a time. A new one starts only after the old one has
+// fully closed (so the mic is free). A home conversation is kept alive: if the
+// link drops, it reconnects, waiting longer each time.
+const conversation = {
+  live: null, closing: Promise.resolve(), wanted: null, retryIn: 2000,
+
+  async start(opts) {
+    this.wanted = opts;
+    await this.close();
+    if (this.wanted !== opts) return; // replaced by a newer start while closing
+    try {
+      this.live = await startDost({
+        user: opts.user, token, setup: opts.setup, server: BASE ? new URL(BASE) : undefined,
+        onUser: opts.onUser, onDost: opts.onDost, onSpoken: opts.onSpoken,
+        onState: (state) => { opts.onState(state); if (state === "ready") this.retryIn = 2000; if (state === "ended" || state === "error") this.dropped(opts); },
+        onMessage: (m) => this.message(m, opts),
+      });
+    } catch { opts.onState("error"); this.dropped(opts); }
+  },
+
+  // The server ended it on purpose (e.g. replaced by another device): don't reconnect.
+  message(m, opts) {
+    if (m.type === "end") { this.wanted = null; this.close(); opts.onState(m.reason); return; }
+    if (m.type === "reminder_due") showReminder(m);
+    if (m.type === "reminder_closed") hideOverlay();
+    if (m.type === "call") showCall(m);
+    if (opts.onMessage) opts.onMessage(m);
+  },
+
+  dropped(opts) {
+    if (!opts.keepAlive || this.wanted !== opts) return;
+    this.live = null;
+    setTimeout(() => this.wanted === opts && this.start(opts), this.retryIn);
+    this.retryIn = Math.min(this.retryIn * 2, 30000);
+  },
+
+  close() {
+    if (this.live) { const l = this.live; this.live = null; this.closing = Promise.resolve(l.stop()).catch(() => {}); }
+    return this.closing;
+  },
+
+  stop() { this.wanted = null; return this.close(); },
+};
 
 // ---- overlays: Dost speaks first, calling ----
 let overlay = null;
@@ -148,7 +174,7 @@ function showCall(m) {
     <button class="btn danger" data-act="hangup" style="margin-top: auto">${icon("hangup")}${t("endCall")}</button>`;
   document.body.append(overlay);
   overlay.querySelector("[data-act=hangup]").onclick = hideOverlay;
-  stopLive(); // free the mic for the phone call
+  conversation.stop(); // free the mic for the phone call
   placeCall(m.phone).catch(() => {}).finally(() => setTimeout(hideOverlay, 4000));
 }
 
@@ -279,7 +305,7 @@ function fmt(iso, timeOnly = false) {
     : d.toLocaleString(lang || "en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 function err(msg) { const e = document.getElementById("err"); if (e) e.textContent = msg; }
-function signOut() { stopLive(); api("/api/logout", { method: "POST" }).catch(() => {}); token = null; me = null; store.del("token"); go("signin"); }
+function signOut() { conversation.stop(); api("/api/logout", { method: "POST" }).catch(() => {}); token = null; me = null; store.del("token"); go("signin"); }
 async function loadMe() { me = token ? await api("/api/me") : null; scheduleNotifications().catch(() => {}); return me; }
 
 // Reminders as phone notifications, so they arrive even when the app isn't on screen.
@@ -303,48 +329,50 @@ function saveDraft() { store.set("draft", draft); }
 async function render() {
   const [route, arg, arg2] = (location.hash.slice(1) || "").split("/");
   document.body.classList.remove("dark");
-  if (!["home"].includes(route)) stopLive();
+  if (route !== "home" && route !== "voicesetup") conversation.stop();
   if (!navigator.onLine) { app.innerHTML = `<main><div class="banner attention">${icon("alert")}${t("offline")}</div></main>`; return; }
   try {
     if (!route) { if (token && (await loadMe())) return go(me.role === "guardian" ? "people" : "home"); return go("voicesetup"); }
     if (["home", "people", "person", "settings"].includes(route) && !me) { if (!token) return go("signin"); await loadMe(); }
+    if (route === "home" || route === "voicesetup") health = await api("/api/dost/state");
     const html = await (screens[route] || screens.voicesetup)(arg, arg2);
     app.innerHTML = html;
     app.querySelector("h1")?.focus?.();
     after(route);
   } catch (e) { app.innerHTML = `<main><div class="banner attention">${icon("alert")}${esc(t("error", { msg: e.message }))}</div><button class="btn" onclick="location.reload()">↻</button></main>`; }
 }
+let health = { missing_keys: [] };
 function after(route) {
   if (route === "home") {
     const p = me.people[0], orb = document.getElementById("orb"), st = document.getElementById("hstate");
-    const set = (s) => {
-      const map = { ready: t("waiting"), connecting: t("connecting"), ended: t("serverDown"), replaced: t("replaced"), "key-not-set": t("keyNotSet"), error: t("serverDown") };
-      st.textContent = map[s] || s;
-      if (s === "ended" || s === "error") setTimeout(() => location.hash === "#home" && render(), 5000);
-    };
-    talk({ user: p.id, onState: set, onUser: () => { orb.classList.add("listening"); orb.innerHTML = icon("mic"); st.textContent = t("listening"); },
-      onDost: () => {} });
+    const words = { connecting: t("connecting"), ready: t("waiting"), ended: t("serverDown"), error: t("serverDown"), replaced: t("replaced") };
+    // Without the server's keys Dost can't hear or speak: say so instead of connecting.
+    if (health.missing_keys.length) { st.textContent = t("keyNotSet"); return; }
+    conversation.start({ user: p.id, keepAlive: true,
+      onState: (s) => { st.textContent = words[s] || s; },
+      onUser: () => { orb.classList.add("listening"); orb.innerHTML = icon("mic"); st.textContent = t("listening"); } });
   }
   if (route === "voicesetup") {
     const chat = document.getElementById("chat"), st = document.getElementById("setupstate");
     const add = (who, text) => { chat.insertAdjacentHTML("beforeend", `<div class="bubble ${who === "Dost" ? "dost" : "you"}"><span>${esc(who.toUpperCase())}</span>${esc(text)}</div>`); chat.lastElementChild.scrollIntoView(); };
-    talk({ setup: true, onUser: (x) => add("You", x), onDost: (x) => add("Dost", x),
-      onState: (s) => { st.textContent = s === "ready" ? "" : s === "key-not-set" ? t("keyNotSet") : s === "connecting" ? t("connecting") : ""; },
+    if (health.missing_keys.length) { st.textContent = t("keyNotSet"); return; }
+    // Where to go once Dost has finished saying its line about the step.
+    let next = null;
+    conversation.start({ setup: true,
+      onUser: (x) => add("You", x), onDost: (x) => add("Dost", x),
+      onSpoken: () => { if (next) { const r = next; next = null; go(r); } },
+      onState: (s) => { st.textContent = { connecting: t("connecting"), ended: t("serverDown"), error: t("serverDown") }[s] || ""; },
       onMessage: (m) => {
         if (m.type !== "setup") return;
         if (m.step === "language") { lang = m.value; store.set("lang", lang); }
         if (m.step === "kind") { draft.kind = m.value; saveDraft(); }
-        if (m.step === "mode" && m.value === "screen") {
-          draft.language = lang; saveDraft();
-          setTimeout(() => go("about"), 2500); // let Dost finish its sentence
-        }
+        if (m.step === "mode" && m.value === "screen") { draft.language = lang; saveDraft(); next = "about"; }
         if (m.step === "done") {
           token = m.token; store.set("token", token); store.del("draft");
-          if (m.voice_learnt) return setTimeout(() => go("home"), 4000);
-          st.textContent = t("learningVoice");
-          setTimeout(() => location.hash === "#voicesetup" && go("home"), 120000); // never stuck here
+          if (m.voice_learnt) next = "home";
+          else st.innerHTML = `${esc(t("learningVoice"))}<br><a href="#home" style="color: var(--aqua)">${t("next")}</a>`;
         }
-        if (m.step === "voice") setTimeout(() => go("home"), 6000); // Dost says it's ready first
+        if (m.step === "voice") next = "home";
       } });
   }
 }
@@ -385,7 +413,8 @@ app.addEventListener("click", async (e) => {
       const j = await r.json().catch(() => ({}));
       orb.classList.remove("listening"); b.disabled = false;
       if (!r.ok) { vs.textContent = j.error || j.detail || r.statusText; return; }
-      vs.textContent = t("voiceDone"); return setTimeout(() => go("home"), 1200);
+      vs.textContent = t("voiceDone");
+      b.textContent = t("finish"); b.dataset.act = ""; b.dataset.go = "home"; return;
     }
     if (a === "signin") {
       const r = await api("/api/login", { method: "POST", body: JSON.stringify({ username: document.getElementById("s-user").value, password: document.getElementById("s-pass").value }) });
