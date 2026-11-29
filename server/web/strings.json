@@ -48,7 +48,7 @@
     "signInTitle": "Sign in",
     "signIn": "Sign in",
     "setUpNew": "Set up Dost for someone",
-    "say": "Say \"{name}\"",
+    "say": "Say “{dost}”, {name}",
     "waiting": "Waiting for its name",
     "listening": "Listening",
     "connecting": "Connecting…",
@@ -140,10 +140,7 @@
     "act_other": "Did: {tool}",
     "signInByVoice": "Say it instead",
     "thinking": "Thinking…",
-    "speaking": "Talking",
-    "greetMorning": "Good morning, {name}",
-    "greetAfternoon": "Good afternoon, {name}",
-    "greetEvening": "Good evening, {name}"
+    "speaking": "Talking"
   },
   "kn": {
     "langTitle": "ಯಾವ ಭಾಷೇಲಿ ಮಾತಾಡ್ಬೇಕು?",
@@ -194,7 +191,7 @@
     "signInTitle": "ಸೈನ್ ಇನ್",
     "signIn": "ಸೈನ್ ಇನ್",
     "setUpNew": "ಯಾರಿಗಾದ್ರೂ ದೋಸ್ತ್ ಸೆಟಪ್ ಮಾಡಿ",
-    "say": "\"{name}\" ಅನ್ನು",
+    "say": "{name}, “{dost}” ಅನ್ನು",
     "waiting": "ತನ್ನ ಹೆಸರಿಗಾಗಿ ಕಾಯ್ತಿದೆ",
     "listening": "ಕೇಳ್ತಿದೆ",
     "connecting": "ಕನೆಕ್ಟ್ ಆಗ್ತಿದೆ…",
@@ -286,10 +283,7 @@
     "act_other": "ಮಾಡಿತು: {tool}",
     "signInByVoice": "ಮಾತಾಡಿ ಸೈನ್ ಇನ್ ಮಾಡಿ",
     "thinking": "ಯೋಚಿಸ್ತಿದೆ…",
-    "speaking": "ಮಾತಾಡ್ತಿದೆ",
-    "greetMorning": "ಶುಭೋದಯ, {name}",
-    "greetAfternoon": "ನಮಸ್ಕಾರ, {name}",
-    "greetEvening": "ಶುಭ ಸಂಜೆ, {name}"
+    "speaking": "ಮಾತಾಡ್ತಿದೆ"
   },
   "hi": {
     "langTitle": "किस भाषा में बात करनी है?",
@@ -340,7 +334,7 @@
     "signInTitle": "साइन इन",
     "signIn": "साइन इन",
     "setUpNew": "किसी के लिए दोस्त सेटअप करें",
-    "say": "\"{name}\" बोलिए",
+    "say": "{name}, “{dost}” बोलिए",
     "waiting": "अपने नाम का इंतज़ार",
     "listening": "सुन रहा है",
     "connecting": "जुड़ रहा है…",
@@ -432,9 +426,6 @@
     "act_other": "किया: {tool}",
     "signInByVoice": "बोलकर साइन इन करें",
     "thinking": "सोच रही है…",
-    "speaking": "बोल रही है",
-    "greetMorning": "सुप्रभात, {name}",
-    "greetAfternoon": "नमस्ते, {name}",
-    "greetEvening": "शुभ संध्या, {name}"
+    "speaking": "बोल रही है"
   }
 }

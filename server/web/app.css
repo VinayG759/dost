@@ -14,7 +14,7 @@
   --right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
   --gutter: 16px;
   /* Depth: a soft plum glow behind Dost, gentle shadows under cards. */
-  --glow: #EEDAE6; --glow-dark: #4B2148; --shadow: 0 1px 2px #2A15290d, 0 8px 24px #2A152912;
+  --glow: #EEDAE6; --shadow: 0 1px 2px #2A15290d, 0 8px 24px #2A152912;
   --display: "Baloo 2", Inter, "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -23,10 +23,10 @@ html, body { margin: 0; background: var(--bg); color: var(--ink);
   font: 17px/1.5 Inter, "Noto Sans Kannada", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu", system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent; }
 body { background: radial-gradient(85% 48% at 50% 36%, var(--glow) 0%, transparent 70%) fixed, var(--bg); }
-body.dark { background: radial-gradient(85% 48% at 50% 36%, var(--glow-dark) 0%, transparent 70%) fixed, var(--ink); color: #fff; }
+
 /* A solid band behind Android's status bar, so nothing scrolls under the clock and icons. */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--top); background: var(--bg); z-index: 15; }
-body.dark::before { background: var(--ink); }
+
 main { max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 16px;
   padding: calc(var(--top) + 20px) calc(var(--right) + var(--gutter)) calc(var(--bottom) + 24px) calc(var(--left) + var(--gutter)); }
 main.wide { max-width: 1100px; }
@@ -34,21 +34,21 @@ main.wide { max-width: 1100px; }
 main.fit { gap: clamp(8px, 1.8vh, 16px); padding-top: calc(var(--top) + 8px); }
 /* Each screen's first row stays put at the top, just under the status bar. */
 .appbar { position: sticky; top: var(--top); z-index: 10; background: var(--bg); min-height: 56px; padding-block: 6px; }
-body.dark .appbar { background: var(--ink); }
+
 .brand { font-size: 20px; letter-spacing: .01em; }
 .barlink { font-weight: 600; text-decoration: none; padding: 12px 4px; color: var(--primary); }
-body.dark .barlink { color: var(--aqua); }
+
 h1 { margin: 0; font-size: 26px; line-height: 1.25; text-wrap: balance; } h2 { margin: 0; font-size: 19px; }
 p { margin: 0; }
 a { color: var(--primary); }
 .muted { color: var(--muted); } .small { font-size: 14px; } .center { text-align: center; }
-body.dark .muted { color: var(--aqua); }
+
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-body.dark .card { background: transparent; border: 3px solid var(--bright); color: #fff; }
+
 .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 12px;
   border: 0; background: var(--primary); color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; width: 100%; }
 .btn.ghost { background: var(--card); color: var(--primary); border: 1.5px solid var(--primary); }
-body.dark .btn.ghost { background: transparent; color: #fff; border-color: #fff; }
+
 .btn.danger { background: var(--attention); }
 .btn:disabled { opacity: .5; }
 .btn:focus-visible, .iconbtn:focus-visible, .choice:focus-visible, .chip:focus-visible, .switch:focus-visible { outline: 3px solid var(--bright); outline-offset: 2px; }
@@ -70,12 +70,11 @@ label.field input:focus, label.field select:focus { outline: 2px solid var(--pri
   margin: clamp(12px, 3vh, 28px) auto clamp(4px, 1vh, 8px); box-shadow: 0 0 0 clamp(8px, 1.8vh, 16px) var(--halo), 0 0 0 clamp(16px, 3.6vh, 32px) var(--halo2); }
 .orb.small { --size: clamp(84px, 13vh, 120px); }
 .orb svg { width: 38%; height: 38%; }
-.say { font-size: clamp(24px, 3.6vh, 30px); } .say.big { font-size: clamp(30px, 4.6vh, 40px); }
 /* What Dost is doing: dots bounce while it works on a reply, bars move while it talks. */
 .status { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .activity { height: 22px; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .activity i { width: 7px; height: 7px; border-radius: 4px; background: var(--primary); opacity: 0; transition: opacity .2s; }
-body.dark .activity i { background: var(--bright); }
+
 .activity[data-state="thinking"] i:nth-child(-n+3) { opacity: 1; animation: bounce 1s ease-in-out infinite; }
 .activity[data-state="thinking"] i:nth-child(2) { animation-delay: .15s; } .activity[data-state="thinking"] i:nth-child(3) { animation-delay: .3s; }
 .activity[data-state="speaking"] i { opacity: 1; width: 5px; animation: talk .9s ease-in-out infinite; }
@@ -84,12 +83,12 @@ body.dark .activity i { background: var(--bright); }
 @keyframes bounce { 0%, 100% { transform: translateY(3px); opacity: .45; } 50% { transform: translateY(-4px); opacity: 1; } }
 @keyframes talk { 0%, 100% { height: 6px; } 50% { height: 20px; } }
 .orb.listening { animation: pulse 1.6s ease-in-out infinite; }
-body.dark .orb { background: transparent; border: 6px solid var(--bright); color: var(--bright); box-shadow: none; }
+
 @keyframes pulse { 50% { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .orb.listening, .activity i { animation: none !important; } }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0; }
-.stat b { display: block; font-size: 24px; color: var(--primary); overflow-wrap: anywhere; } body.dark .stat { background: transparent; border: 3px solid #fff; } body.dark .stat b { color: #fff; }
+.stat b { display: block; font-size: 24px; color: var(--primary); overflow-wrap: anywhere; }
 ul.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 ul.list li { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-bottom: 1px solid var(--line-soft); min-width: 0; }
 ul.list li:last-child { border-bottom: 0; }
@@ -105,12 +104,12 @@ ul.list li:last-child { border-bottom: 0; }
 .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .iconbtn { width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; text-decoration: none; }
-body.dark .iconbtn { background: transparent; color: #fff; border-color: #fff; }
+
 /* The switch between the person's Dost and the guardian view. */
 .switch { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 14px; border-radius: 12px;
   border: 1.5px dashed var(--input); color: var(--primary); font-weight: 600; font-size: 15px; text-decoration: none; text-align: center; }
 .switch svg { width: 18px; height: 18px; }
-body.dark .switch { color: var(--aqua); border-color: var(--aqua); }
+
 .push { margin-top: auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--input); background: var(--card); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
@@ -147,43 +146,20 @@ svg { width: 22px; height: 22px; flex: none; }
 @media (min-width: 900px) { main.wide { padding-left: 32px; padding-right: 32px; } }
 
 /* ---- visual layer (29 Nov): type, depth and the home screen ---- */
-h1, .say, .hello, .what, .stat b { font-family: var(--display); }
+h1, .say, .what, .stat b { font-family: var(--display); }
 h1 { font-weight: 700; letter-spacing: -.005em; }
 .card, ul.list, .stat, .choice { box-shadow: var(--shadow); }
-body.dark .card, body.dark .stat { box-shadow: none; border-width: 2px; background: #ffffff08; }
-.hello { display: block; font-size: 21px; line-height: 1.2; font-weight: 700; }
-.home .appbar .eyebrow { letter-spacing: .04em; }
+
 .hero { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.4vh, 12px); }
-.orb.live { position: relative; margin: clamp(26px, 5.5vh, 48px) auto clamp(14px, 3vh, 26px);
-  background: radial-gradient(circle at 35% 30%, #fff 0%, var(--soft) 55%, #E5D0DD 100%);
-  box-shadow: 0 12px 32px #5E2D5E26, inset 0 -6px 14px #5E2D5E12; }
-.orb .ring { position: absolute; inset: calc(var(--size) * -0.12); border-radius: 50%; border: 2px solid var(--primary); opacity: .16;
-  animation: breathe 3.2s ease-in-out infinite; pointer-events: none; }
-.orb .ring + .ring { inset: calc(var(--size) * -0.26); opacity: .08; animation-delay: .6s; }
-@keyframes breathe { 50% { transform: scale(1.05); opacity: .26; } }
-body.dark .orb.live { background: radial-gradient(circle at 35% 30%, #6B3767 0%, #3B1B39 72%); border: 4px solid var(--bright); color: var(--bright);
-  box-shadow: 0 0 44px #C9934030; }
-body.dark .orb .ring { border-color: var(--bright); }
-.state { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--card);
-  border: 1px solid var(--line); font-size: 15px; font-weight: 500; color: var(--muted2); box-shadow: var(--shadow); }
-.state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--bright); flex: none; }
-body.dark .state { background: #ffffff12; border-color: #ffffff2e; color: #fff; box-shadow: none; }
-.card.next { flex-direction: row; align-items: center; gap: 14px; }
-.tile { width: 52px; height: 52px; border-radius: 15px; background: linear-gradient(135deg, var(--primary), #84427F); color: #fff;
-  display: grid; place-items: center; flex: none; box-shadow: 0 6px 14px #5E2D5E33; }
-.tile svg { width: 26px; height: 26px; }
-body.dark .tile { background: var(--bright); color: var(--ink); box-shadow: none; }
-.next .grow { display: flex; flex-direction: column; gap: 2px; }
-.what { font-size: 21px; line-height: 1.2; } .what.quiet { font-size: 18px; color: var(--muted2); }
-body.dark .what.quiet { color: #fff; }
-.home .stat { display: flex; align-items: center; gap: 12px; }
-.home .stat > svg { width: 24px; height: 24px; color: var(--primary); }
-body.dark.home .stat > svg, body.dark .home .stat > svg { color: var(--bright); }
-.home .stat > span { display: flex; flex-direction: column; min-width: 0; }
-.home .stat b { font-size: 22px; line-height: 1.15; }
-.switch.quiet { border: 0; background: #5E2D5E10; font-size: 14px; min-height: 46px; }
-body.dark .switch.quiet { background: #ffffff12; color: var(--aqua); }
-@media (prefers-reduced-motion: reduce) { .orb .ring { animation: none; } }
+.home .orb { margin: clamp(18px, 4vh, 36px) auto clamp(14px, 3vh, 24px); background: linear-gradient(160deg, #F6ECF2, #EAD6E3); border: 1px solid #E4CFDC; }
+.say { font-size: clamp(24px, 3.6vh, 30px); }
+.state { margin: 0; text-align: center; font-size: 15px; color: var(--muted); }
+.card.next .row { gap: 14px; }
+.tile { width: 48px; height: 48px; border-radius: 14px; background: var(--soft); color: var(--primary); display: grid; place-items: center; flex: none; }
+.tile svg { width: 24px; height: 24px; }
+.what { font-size: 20px; line-height: 1.2; } .what.quiet { font-size: 18px; color: var(--muted2); }
+.home .stat b { font-size: 24px; line-height: 1.15; }
+
 
 /* ---- motion (29 Nov): screens, cards and touches move smoothly; off for reduced motion ---- */
 ::view-transition-old(root) { animation: 160ms ease-in both fadeOut; }

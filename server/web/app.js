@@ -209,10 +209,9 @@ document.addEventListener("visibilitychange", resumeDost);
 // ---- screens ----
 const screens = {
   voicesetup() {
-    document.body.classList.add("dark");
     return `<main class="fit" aria-live="polite"><div class="top appbar"><b class="brand">Dost</b>
         <a class="barlink" href="#signin">${t("signIn")}</a></div>
-      <div class="orb small live listening" id="orb"><span class="ring" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>${icon("mic")}</div>
+      <div class="orb small listening" id="orb">${icon("mic")}</div>
       <div class="chat" id="chat"></div>
       <div class="status"><p class="center muted" id="setupstate">${t("connecting")}</p><div class="activity" id="activity" data-state="idle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
       <a class="switch" href="#guardian">${icon("swap")}${t("imGuardian")}</a></main>`;
@@ -263,25 +262,21 @@ const screens = {
   home() {
     const p = me && me.people && me.people[0];
     if (!p) return screens.signin();
-    const blind = p.kind === "blind";
-    document.body.classList.toggle("dark", blind);
-    const nx = p.next, h = new Date().getHours();
-    const hello = t(h < 12 ? "greetMorning" : h < 17 ? "greetAfternoon" : "greetEvening", { name: esc(p.call_them || p.name) });
+    const nx = p.next;
     return `<main class="fit home">
-      <div class="top appbar"><span class="grow"><span class="eyebrow">${new Date().toLocaleDateString(lang || "en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
-          <b class="hello">${hello}</b></span>
+      <div class="top appbar"><span class="small muted">${new Date().toLocaleDateString(lang || "en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
         <a class="iconbtn" href="#settings/${esc(p.id)}" aria-label="${t("settings")}">${icon("gear")}</a></div>
       <section class="hero">
-        <div class="orb live" id="orb"><span class="ring" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>${icon("moon")}</div>
-        <h1 class="center say${blind ? " big" : ""}">${t("say", { name: esc(p.dost_name) })}</h1>
+        <div class="orb" id="orb">${icon("mic")}</div>
+        <h1 class="center say">${t("say", { dost: esc(p.dost_name), name: esc(p.call_them || p.name) })}</h1>
         <div class="status"><p class="state" id="hstate" aria-live="polite">${t("connecting")}</p><div class="activity" id="activity" data-state="idle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
       </section>
-      <div class="card next"><span class="tile">${icon(nx ? "pill" : "bell")}</span>
-        <span class="grow"><span class="eyebrow">${t("next_")}</span>
-          ${nx ? `<b class="what">${esc(nx.what)}</b><span class="muted small">${fmt(nx.due)}${nx.repeat === "daily" ? " · " + t("daily") : ""}</span>` : `<b class="what quiet">${t("nothingNext")}</b>`}</span></div>
-      <div class="stats"><div class="stat">${icon("check")}<span><b>${p.done_today}</b><span class="small muted">${t("doneToday")}</span></span></div>
-        <div class="stat">${icon("clock")}<span><b>${esc(p.last_talked || "—")}</b><span class="small muted">${t("lastTalked")}</span></span></div></div>
-      <a class="switch quiet push" href="#guardian">${icon("family")}${t("imGuardian")}</a>
+      <div class="card next"><span class="eyebrow">${t("next_")}</span>
+        <div class="row"><span class="tile">${icon(nx ? "pill" : "bell")}</span>
+          <span class="grow">${nx ? `<b class="what">${esc(nx.what)}</b><br><span class="muted small">${fmt(nx.due)}${nx.repeat === "daily" ? " · " + t("daily") : ""}</span>` : `<b class="what quiet">${t("nothingNext")}</b>`}</span></div></div>
+      <div class="stats"><div class="stat"><b>${p.done_today}</b><span class="small muted">${t("doneToday")}</span></div>
+        <div class="stat"><b>${esc(p.last_talked || "—")}</b><span class="small muted">${t("lastTalked")}</span></div></div>
+      <a class="switch push" href="#guardian">${icon("swap")}${t("imGuardian")}</a>
     </main>`;
   },
   people() {
@@ -473,7 +468,6 @@ function saveDraft() { store.set("draft", draft); }
 // ---- router ----
 async function render() {
   const [route, arg, arg2, arg3] = (location.hash.slice(1) || "").split("/");
-  document.body.classList.remove("dark");
   useMode(GUARDIAN_ROUTES.includes(route) ? "guardian" : "senior");
   if (route !== "home" && route !== "voicesetup") conversation.stop();
   try {
