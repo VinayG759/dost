@@ -1,0 +1,146 @@
+"""Accounts (decision 37): the person Dost talks to, the logins that reach them,
+and the guardian who looks after several people.
+
+- A *person* is someone Dost talks to: kind (older | blind | student), language,
+  name, what they call Dost (any name, decision 5), and family to call.
+- A *login* signs in: a person signs in to their own Dost; a guardian signs in
+  to see everyone they look after.
+- Passwords are stored only as scrypt hashes. Sign-in gives a random token.
+
+Everything lives in one JSON file under private/ (git-ignored).
+"""
+
+import hashlib
+import hmac
+import json
+import re
+import secrets
+import time
+from pathlib import Path
+
+KINDS = ("older", "blind", "student")
+ROLES = ("person", "guardian")
+PHONE = re.compile(r"^\+?[0-9 ]{6,16}$")
+
+
+class AccountError(Exception):
+    """Shown to the caller as-is; never contains a password or token."""
+
+
+def _hash(password: str, salt: bytes) -> str:
+    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1).hex()
+
+
+class Accounts:
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        if self.path.exists():
+            self.data = json.loads(self.path.read_text(encoding="utf-8"))
+        else:
+            self.data = {"people": {}, "logins": {}, "tokens": {}}
+
+    def _save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.data, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(self.path)
+
+    # --- people -------------------------------------------------------------
+    def create_person(self, *, kind, language, name, dost_name, family, person_id=None) -> dict:
+        if kind not in KINDS:
+            raise AccountError(f"kind must be one of {KINDS}")
+        if not name.strip() or not dost_name.strip() or not language.strip():
+            raise AccountError("name, language and Dost's name are all needed")
+        for f in family:
+            if not f.get("name", "").strip() or not f.get("relation", "").strip():
+                raise AccountError("each family member needs a name and a relation")
+            if not PHONE.match(f.get("phone", "")):
+                raise AccountError(f"not a phone number: {f.get('phone')!r}")
+        pid = person_id or "p-" + secrets.token_hex(4)
+        if pid in self.data["people"]:
+            raise AccountError(f"{pid} already exists")
+        person = {"id": pid, "kind": kind, "language": language, "name": name.strip(),
+                  "dost_name": dost_name.strip(), "wake_words": self._wake_words(dost_name),
+                  "family": family, "created": int(time.time())}
+        self.data["people"][pid] = person
+        self._save()
+        return person
+
+    @staticmethod
+    def _wake_words(dost_name: str) -> list[str]:
+        # The typed name; speech-to-text may also write it in the user's script,
+        # which the server's profile adds for the default name "Dost".
+        return [dost_name.strip().lower()]
+
+    def person(self, pid: str) -> dict:
+        if pid not in self.data["people"]:
+            raise AccountError(f"no person {pid}")
+        return self.data["people"][pid]
+
+    def update_person(self, pid: str, changes: dict) -> dict:
+        p = self.person(pid)
+        allowed = {"language", "name", "dost_name", "family"}
+        bad = set(changes) - allowed
+        if bad:
+            raise AccountError(f"can't change {sorted(bad)}")
+        merged = {**p, **changes}
+        # re-validate by building it again
+        self.data["people"].pop(pid)
+        try:
+            new = self.create_person(kind=merged["kind"], language=merged["language"], name=merged["name"],
+                                     dost_name=merged["dost_name"], family=merged["family"], person_id=pid)
+        except AccountError:
+            self.data["people"][pid] = p
+            raise
+        new["created"] = p["created"]
+        self._save()
+        return new
+
+    def delete_person(self, pid: str):
+        """Delete my data: the person, and their place in every login."""
+        self.person(pid)
+        del self.data["people"][pid]
+        for login in self.data["logins"].values():
+            if pid in login["people"]:
+                login["people"].remove(pid)
+        self._save()
+
+    # --- logins -------------------------------------------------------------
+    def add_login(self, username: str, password: str, *, role: str, people: list[str]):
+        if role not in ROLES:
+            raise AccountError(f"role must be one of {ROLES}")
+        if len(password) < 8:
+            raise AccountError("password needs at least 8 characters")
+        for pid in people:
+            self.person(pid)
+        salt = secrets.token_bytes(16)
+        self.data["logins"][username.strip().lower()] = {
+            "role": role, "people": list(people), "salt": salt.hex(), "hash": _hash(password, salt)}
+        self._save()
+
+    def sign_in(self, username: str, password: str) -> str:
+        login = self.data["logins"].get(username.strip().lower())
+        if not login or not hmac.compare_digest(login["hash"], _hash(password, bytes.fromhex(login["salt"]))):
+            raise AccountError("wrong username or password")
+        token = secrets.token_urlsafe(32)
+        self.data["tokens"][token] = username.strip().lower()
+        self._save()
+        return token
+
+    def who(self, token: str) -> dict:
+        username = self.data["tokens"].get(token or "")
+        if not username or username not in self.data["logins"]:
+            raise AccountError("please sign in again")
+        login = self.data["logins"][username]
+        return {"username": username, "role": login["role"], "people": list(login["people"])}
+
+    def sign_out(self, token: str):
+        self.data["tokens"].pop(token, None)
+        self._save()
+
+    def check_access(self, me: dict, pid: str):
+        if pid not in me["people"]:
+            raise AccountError("you don't look after this person")
+
+    def people_of(self, me: dict) -> list[dict]:
+        return [self.person(pid) for pid in me["people"] if pid in self.data["people"]]
