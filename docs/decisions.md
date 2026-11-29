@@ -59,6 +59,8 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 35. **Completely hands-free, voice only, for all three user groups** (27 Nov, Vinay): no buttons to use Dost; everything is done by speaking. The screen still matters (it explains how Dost works for judges and family), but nobody needs to touch it. Fits decision 5: while Dost is on, it wakes when called by its name. **Switching on** (27 Nov, Vinay): an **account setup at the very beginning** where the user (or family) grants every permission once (microphone, sound, notifications). After that, opening Dost means it is on, and it wakes on its name; nothing needs touching.
 36. **Camera and Wispr Flow are postponed to the finale** (29 Nov, Vinay). Not in Round 2.
 37. **Round 2 also ships an Android app with a download link** (29 Nov, Vinay, Sara's scope): a one-time account setup at first launch (language, family contacts, permissions, the owner's voice), a ready-made account for Ajji with login details, calling family by voice, and one guardian dashboard covering all three users. The demo video shows the app, says what a web app can't do, and gives the download link. The docker-compose web version stays for the judges' required run.
+38. **Depth over breadth: Ajji and blind users first, built completely with no loose ends** (29 Nov, Vinay). The student keeps today's class mode and nothing more for now.
+39. **No UI is built before Vinay approves its design** (29 Nov, Vinay). Sara shows the screens first; building starts after agreement.
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).
