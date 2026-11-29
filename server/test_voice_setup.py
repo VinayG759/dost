@@ -163,3 +163,9 @@ def test_a_guardian_login_cannot_sign_in_by_voice(setup):
 
 def test_spoken_digits_in_any_script():
     assert voice_setup.spoken_digits("४० ७1 ೨") == "40712"
+
+
+def test_setup_ends_by_saying_the_account_is_ready():
+    import config
+    prompt = config.load(profile_name="setup").system_prompt
+    assert "their account is set up and you can talk now" in prompt

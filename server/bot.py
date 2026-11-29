@@ -540,7 +540,7 @@ async def run_setup(transport, signin: bool = False, language: str | None = None
         if state.person and not state.voice_learnt and enrol_voice(state.person["id"]):
             state.voice_learnt = True
             await task.queue_frames([LLMMessagesAppendFrame(
-                messages=[{"role": "user", "content": "SETUP voice learnt"}], run_llm=False)])
+                messages=[{"role": "user", "content": "SETUP voice learnt"}], run_llm=True)])  # Dost says it's ready
             await notify({"type": "setup", "step": "voice", "value": "learnt"})
 
     tools = voice_setup.make_tools(state, ACCOUNTS, SETTINGS["languages"], fix_language,

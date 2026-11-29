@@ -83,6 +83,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 59. **A clear request switches the language at once** (29 Nov, Tharun's phone test): "talk in English" is their yes, so Dost switches straight away; it asks first only when someone just starts speaking another language. Replaces part of decision 51.
 60. **The phone's internet going on and off never restarts Dost** (29 Nov, Tharun's phone test): the app used to redraw on every online/offline change, which ended and restarted the voice link twice; on the phone the restarted link could come back deaf. The link shows its own state ("can't reach the Dost server"), so the online/offline handling is gone.
 61. **The screen stays on while Dost is open** (29 Nov, Tharun's phone test): his phone slept after 30 seconds, which pauses the app and its microphone mid-conversation. The Android app keeps the screen on while it is in front; closing Dost lets the phone sleep as usual.
+62. **Setup ends with Dost saying the account is ready** (29 Nov, Tharun): once the voice is learnt, Dost says in a few words that the account is set up and they can talk now, and only after that line has finished does the app open the home screen.
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).

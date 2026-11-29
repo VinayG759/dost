@@ -531,26 +531,28 @@ function after(route) {
     const chat = document.getElementById("chat"), st = document.getElementById("setupstate");
     const add = (who, text) => { chat.insertAdjacentHTML("beforeend", `<div class="bubble ${who === "Dost" ? "dost" : "you"}"><span>${esc(who.toUpperCase())}</span>${esc(text)}</div>`); chat.scrollTop = chat.scrollHeight; };
     if (health.missing_keys.length) { st.textContent = t("keyNotSet"); return; }
-    // Where to go once Dost has finished saying its line about the step.
-    let next = null;
+    // Where to go once Dost has said its line about the step: the line that starts
+    // after the server's message (not one already playing), once it has finished.
+    let next = null, lineStarted = false;
+    const goAfterLine = (route) => { next = route; lineStarted = false; };
     const signin = location.hash.slice(1).split("/")[1] === "signin";
     conversation.start({ setup: signin ? { signin: true, lang } : true,
       onUser: (x) => { add("You", x); activity("thinking"); }, onDost: (x) => add("Dost", x),
-      onSpeaking: () => activity("speaking"),
-      onSpoken: () => { activity("idle"); if (next) { const r = next; next = null; go(r); } },
+      onSpeaking: () => { activity("speaking"); if (next) lineStarted = true; },
+      onSpoken: () => { activity("idle"); if (next && lineStarted) { const r = next; next = null; go(r); } },
       onState: (s) => { st.textContent = { connecting: t("connecting"), ended: t("serverDown"), error: t("serverDown") }[s] || ""; },
       onMessage: (m) => {
         if (m.type !== "setup") return;
         if (m.step === "language") setLang(m.value);
-        if (m.step === "signed_in") { keepToken(m.token); if (m.person) setLang(m.person.language); me = null; next = "home"; }
+        if (m.step === "signed_in") { keepToken(m.token); if (m.person) setLang(m.person.language); me = null; goAfterLine("home"); }
         if (m.step === "kind") { draft.kind = m.value; saveDraft(); }
-        if (m.step === "mode" && m.value === "screen") { draft.language = lang; saveDraft(); next = "about"; }
+        if (m.step === "mode" && m.value === "screen") { draft.language = lang; saveDraft(); goAfterLine("about"); }
         if (m.step === "done") {
           keepToken(m.token); store.del("draft");
-          if (m.voice_learnt) next = "home";
+          if (m.voice_learnt) goAfterLine("home");
           else st.innerHTML = `${esc(t("learningVoice"))}<br><a href="#home" style="color: var(--aqua)">${t("next")}</a>`;
         }
-        if (m.step === "voice") next = "home";
+        if (m.step === "voice") goAfterLine("home");
       } });
   }
 }
