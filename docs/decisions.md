@@ -76,6 +76,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 52. **Longer pauses before Dost replies** (29 Nov, Tharun): Dost waits 0.8 s of quiet (was 0.2 s) before deciding someone has finished, so a pause mid-answer doesn't cut them into pieces. `turns.pause_secs` in `settings.toml`.
 53. **After a phone call, Dost listens again** (29 Nov, Tharun): when the person comes back to the app, the conversation restarts by itself; never while the call is on screen.
 54. **Faster replies without losing quality** (29 Nov, Tharun): the system prompt is cached with Anthropic (`enable_prompt_caching` in `settings.toml`), so Claude doesn't reread Ajji's style guide every turn. Same model, same prompt.
+55. **Dost says out loud that it's thinking, and tells stories properly** (29 Nov, Tharun): when something needs a moment, Dost's first short sentence is a natural "hmm, let me think... okay" in the person's language (written live, decision 4c), and it carries straight on. A story, or anything asked for at length, may run to about six short sentences per reply before Dost asks if they want more; everything else stays at two (`prompts/speech.md`).
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).

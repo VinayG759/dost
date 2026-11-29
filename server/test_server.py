@@ -238,3 +238,10 @@ def test_the_prompt_is_cached_so_replies_start_sooner(monkeypatch):
     assert bot.claude(st, "prompt")._settings.enable_prompt_caching is True
     setup = config.load(profile_name="setup").settings
     assert bot.claude(setup, "prompt")._settings.enable_prompt_caching is True
+
+
+@pytest.mark.parametrize("name", ["ajji", "blind", "student"])
+def test_stories_run_longer_and_dost_says_it_is_thinking(name):
+    prompt = config.load(profile_name=name).system_prompt
+    assert "up to about six short sentences per reply" in prompt
+    assert "a natural sign that you're on it" in prompt
