@@ -1,0 +1,20 @@
+{
+  "name": "dost-mobile",
+  "private": true,
+  "description": "Dost Android app: a Capacitor shell around the Dost web app (decision 37)",
+  "scripts": {
+    "copy-web": "node -e \"require('fs').cpSync('../server/web','www',{recursive:true})\"",
+    "sync": "npm run copy-web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/contacts": "8.0.0",
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/local-notifications": "8.3.1",
+    "cordova-plugin-call-number": "1.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2",
+    "typescript": "^5.6.3"
+  }
+}
