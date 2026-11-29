@@ -52,4 +52,4 @@ def test_the_prompt_asks_before_switching():
 
 
 def test_a_pause_mid_answer_is_not_the_end_of_the_turn():
-    assert config.load().settings["turns"]["pause_secs"] >= 0.6
+    assert config.load().settings["turns"]["pause_secs"] >= 1.0
