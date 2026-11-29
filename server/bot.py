@@ -287,11 +287,14 @@ def speech_in(st: dict, language: Language | None, mode: str | None) -> SarvamST
 def claude(st: dict, system_prompt: str) -> AnthropicLLMService:
     return AnthropicLLMService(
         api_key=os.environ["ANTHROPIC_API_KEY"],
-        settings=AnthropicLLMService.Settings(
-            model=st["llm"]["model"],
-            system_instruction=system_prompt,
+        # from_mapping turns settings.toml's plain tables (e.g. thinking) into
+        # Pipecat's config objects; Settings(...) would keep them as dicts and
+        # every reply would fail ("'dict' object has no attribute 'model_dump'").
+        settings=AnthropicLLMService.Settings.from_mapping({
+            "model": st["llm"]["model"],
+            "system_instruction": system_prompt,
             **st["models"].get(st["llm"]["model"], {}),
-        ),
+        }),
     )
 
 

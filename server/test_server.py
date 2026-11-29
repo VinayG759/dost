@@ -219,3 +219,13 @@ def test_dost_calls_them_what_the_account_says(server):
                                          dost_name="Dost", family=[])
     assert '"Shivanna"' in bot.profile_for(grandpa["id"]).config.system_prompt
     assert "call them Ravi" in bot.profile_for("blind").config.system_prompt
+
+
+def test_claude_settings_from_the_toml_are_real_config_objects(monkeypatch):
+    # A plain dict here made every reply fail with "'dict' object has no attribute 'model_dump'".
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    import bot
+    st = config.load().settings
+    llm = bot.claude(st, "prompt")
+    thinking = llm._settings.thinking
+    assert thinking.model_dump(exclude_unset=True) == st["models"][st["llm"]["model"]]["thinking"]
