@@ -109,9 +109,12 @@ async function recordWav(seconds, onTick) {
 }
 
 // ---- conversation ----
-function stopLive() { if (live) { live.stop(); live = null; } }
+let stopping = Promise.resolve();
+// Fully closes a conversation (and frees the mic) before another can start.
+function stopLive() { if (live) { const l = live; live = null; stopping = Promise.resolve(l.stop()).catch(() => {}); } return stopping; }
 async function talk({ user, setup = false, onUser, onDost, onMessage, onState }) {
-  stopLive();
+  await stopLive();
+  await new Promise((r) => setTimeout(r, 300)); // let the phone release the mic
   try {
     live = await startDost({ user, token, setup, server: BASE ? new URL(BASE) : undefined, onUser, onDost, onState, onMessage: (m) => { handleMessage(m); onMessage && onMessage(m); } });
   } catch (e) { onState && onState("error", e); }
@@ -151,24 +154,11 @@ function showCall(m) {
 
 // ---- screens ----
 const screens = {
-  lang() {
-    return `<main>
-      <div class="orb listening">${icon("speaker")}</div>
-      <h1 class="center">${t("langTitle")}</h1><p class="center muted">${t("langSub")}</p>
-      <div class="grid2">${LANGS.map((l) => `<button class="choice" data-lang="${l.code}"><span class="grow"><b style="font-size: 20px">${l.native}</b><br><span class="small muted">${l.en}</span></span></button>`).join("")}</div>
-      <a class="center" href="#signin" style="color: var(--primary); font-weight: 600; margin-top: auto">${t("haveAccount")}</a>
-    </main>`;
-  },
-  who() {
-    const c = (kind, ic, a, b) => `<button class="choice" data-kind="${kind}"><span class="icon">${icon(ic)}</span><span class="grow"><b>${t(a)}</b><br><span class="small muted">${t(b)}</span></span></button>`;
-    return `<main><div class="orb listening">${icon("speaker")}</div><h1 class="center">${t("whoTitle")}</h1>
-      ${c("blind", "eyeoff", "whoBlind", "whoBlindSub")}${c("older", "user", "whoOlder", "whoOlderSub")}${c("student", "school", "whoStudent", "whoStudentSub")}
-      <button class="btn ghost" data-go="lang">${t("back")}</button></main>`;
-  },
   voicesetup() {
     document.body.classList.add("dark");
     return `<main aria-live="polite"><div class="orb listening">${icon("mic")}</div><div class="chat" id="chat"></div>
-      <p class="center muted" id="setupstate">${t("connecting")}</p></main>`;
+      <p class="center muted" id="setupstate">${t("connecting")}</p>
+      <a class="center" href="#signin" style="color: var(--aqua); font-weight: 600; margin-top: auto">${t("haveAccount")}</a></main>`;
   },
   about() {
     return `<main>${steps(1)}<h1>${t("aboutTitle")}</h1>
@@ -209,7 +199,7 @@ const screens = {
       <div class="card"><label class="field">${t("username")}<input id="s-user" autocapitalize="off" autocomplete="username"></label>
       <label class="field">${t("password")}<input id="s-pass" type="password" autocomplete="current-password"></label>
       <p class="hint" id="err" role="alert"></p><button class="btn" data-act="signin">${t("signIn")}</button></div>
-      <button class="btn ghost" data-go="lang">${t("setUpNew")}</button><p class="center small muted">${t("guardianHint")}</p></main>`;
+      <button class="btn ghost" data-go="voicesetup">${t("setUpNew")}</button><p class="center small muted">${t("guardianHint")}</p></main>`;
   },
   home() {
     const p = me && me.people && me.people[0];
@@ -232,7 +222,7 @@ const screens = {
   people() {
     const ppl = (me && me.people) || [];
     return `<main class="wide"><div class="top"><h1>${t("peopleTitle")}</h1>
-        <div class="row"><a class="iconbtn" href="#lang" aria-label="${t("setUpNew")}">${icon("plus")}</a><button class="iconbtn" data-act="signout" aria-label="${t("signOut")}">${icon("back")}</button></div></div>
+        <div class="row"><a class="iconbtn" href="#voicesetup" aria-label="${t("setUpNew")}">${icon("plus")}</a><button class="iconbtn" data-act="signout" aria-label="${t("signOut")}">${icon("back")}</button></div></div>
       ${ppl.filter((p) => p.no_answer).map((p) => `<div class="banner">${icon("clock")}<span><b>${esc(p.name)}</b>: ${p.no_answer} ${t("noAnswer")}</span></div>`).join("")}
       <div class="cards">${ppl.map((p) => `<a class="card" href="#person/${esc(p.id)}" style="text-decoration: none; color: inherit">
         <div class="row"><span class="avatar">${esc(p.name[0])}</span><span class="grow"><b style="font-size: 18px">${esc(p.name)}</b><br><span class="small muted">${t("kind_" + p.kind)} · ${esc(langName(p.language))} · "${esc(p.dost_name)}"</span></span>${icon("chevron")}</div>
@@ -316,9 +306,9 @@ async function render() {
   if (!["home"].includes(route)) stopLive();
   if (!navigator.onLine) { app.innerHTML = `<main><div class="banner attention">${icon("alert")}${t("offline")}</div></main>`; return; }
   try {
-    if (!route) { if (token && (await loadMe())) return go(me.role === "guardian" ? "people" : "home"); return go(lang ? "signin" : "lang"); }
+    if (!route) { if (token && (await loadMe())) return go(me.role === "guardian" ? "people" : "home"); return go("voicesetup"); }
     if (["home", "people", "person", "settings"].includes(route) && !me) { if (!token) return go("signin"); await loadMe(); }
-    const html = await (screens[route] || screens.lang)(arg, arg2);
+    const html = await (screens[route] || screens.voicesetup)(arg, arg2);
     app.innerHTML = html;
     app.querySelector("h1")?.focus?.();
     after(route);
@@ -343,8 +333,18 @@ function after(route) {
       onMessage: (m) => {
         if (m.type !== "setup") return;
         if (m.step === "language") { lang = m.value; store.set("lang", lang); }
-        if (m.step === "kind" && m.value !== "blind") { draft.kind = m.value; saveDraft(); go("about"); }
-        if (m.step === "done") { token = m.token; store.set("token", token); store.del("draft"); go("home"); }
+        if (m.step === "kind") { draft.kind = m.value; saveDraft(); }
+        if (m.step === "mode" && m.value === "screen") {
+          draft.language = lang; saveDraft();
+          setTimeout(() => go("about"), 2500); // let Dost finish its sentence
+        }
+        if (m.step === "done") {
+          token = m.token; store.set("token", token); store.del("draft");
+          if (m.voice_learnt) return setTimeout(() => go("home"), 4000);
+          st.textContent = t("learningVoice");
+          setTimeout(() => location.hash === "#voicesetup" && go("home"), 120000); // never stuck here
+        }
+        if (m.step === "voice") setTimeout(() => go("home"), 6000); // Dost says it's ready first
       } });
   }
 }
@@ -356,8 +356,6 @@ app.addEventListener("click", async (e) => {
   const d = b.dataset;
   try {
     if (d.go) return go(d.go);
-    if (d.lang) { lang = d.lang; store.set("lang", lang); draft = { family: [], language: lang }; saveDraft(); return go("who"); }
-    if (d.kind) { draft.kind = d.kind; saveDraft(); return go(d.kind === "blind" ? "voicesetup" : "about"); }
     if (d.del !== undefined) { draft.family.splice(+d.del, 1); saveDraft(); return render(); }
     if (d.tab) return go(`person/${b.parentElement.dataset.pid}/${d.tab}`);
     if (d.perm) { const ok = await askPermission(d.perm); b.textContent = ok ? t("allowed") : "✕"; b.disabled = ok; return; }

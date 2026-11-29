@@ -28,7 +28,8 @@ export async function startDost({ user, token, setup = false, server, onState = 
       onBotReady: () => onState("ready"),
       onDisconnected: () => { if (!finished) onState("ended"); },
       onUserTranscript: (d) => d.final && onUser(d.text),
-      onBotOutput: (d) => d && d.text && onDost(d.text),
+      // Each sentence comes as "new", then "in-progress"/"completed": show it once.
+      onBotOutput: (d) => d && d.text && (!d.spoken_status || d.spoken_status === "new") && onDost(d.text),
       onError: () => onState("error"),
       onServerMessage: (data) => onMessage(data),
     },
@@ -47,7 +48,7 @@ export async function startDost({ user, token, setup = false, server, onState = 
       }
     });
   }
-  return { stop: () => { finished = true; client.disconnect(); } };
+  return { stop: () => { finished = true; return client.disconnect(); } };
 }
 
 export { RTVIEvent };

@@ -54,10 +54,37 @@ def test_language_is_fixed_and_the_app_is_told(setup):
     assert setup.told == [{"type": "setup", "step": "language", "value": "hi-IN"}]
 
 
-def test_kind_older_or_student_moves_to_the_screen(setup):
-    assert "screen" in setup.run("set_kind", kind="older")["next"]
+def test_older_or_student_is_asked_voice_or_screen(setup):
+    assert "choose_mode" in setup.run("set_kind", kind="older")["next"]
     assert setup.told[-1] == {"type": "setup", "step": "kind", "value": "older"}
     assert "error" in setup.run("set_kind", kind="robot")
+    setup.run("choose_mode", mode="screen")
+    assert setup.told[-1] == {"type": "setup", "step": "mode", "value": "screen"}
+
+
+def test_blind_carries_on_by_voice_and_cannot_pick_screen(setup):
+    assert "voice" in setup.run("set_kind", kind="blind")["next"]
+    assert setup.state.mode == "voice"
+    assert "error" in setup.run("choose_mode", mode="screen")
+
+
+def test_an_older_person_can_finish_setup_by_voice(setup):
+    setup.run("set_language", code="kn-IN")
+    setup.run("set_kind", kind="older")
+    setup.run("choose_mode", mode="voice")
+    r = setup.run("finish_setup", name="Shivanna", dost_name="Dost", username="shivanna",
+                  password="12345678", family=[])
+    assert r["done"] is True
+    assert setup.acc.person(setup.state.person["id"])["kind"] == "older"
+    assert setup.told[-1]["step"] == "done" and setup.told[-1]["voice_learnt"] is False
+
+
+def test_screen_mode_cannot_finish_by_voice(setup):
+    setup.run("set_language", code="kn-IN")
+    setup.run("set_kind", kind="student")
+    setup.run("choose_mode", mode="screen")
+    assert "error" in setup.run("finish_setup", name="A", dost_name="Dost", username="asha2",
+                                password="12345678", family=[])
 
 
 def test_password_is_digits_only():

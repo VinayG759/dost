@@ -438,6 +438,22 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
             p.class_gate.recording = False  # a dropped connection ends class mode
 
 
+def spoken_style(code: str) -> str | None:
+    """How people really speak a language, from its family-written guide, for
+    the setup conversation (decision 2: everyday, never bookish). Only the
+    sections that describe spoken forms; Ajji's family-register rules stay hers."""
+    for kind_profile in SETTINGS["kinds"].values():
+        prof = config.load(profile_name=kind_profile).profile
+        style = prof.get("style")
+        if not style or prof["user"]["language"] != code:
+            continue
+        guide = (HERE / style["guide"]).resolve()
+        sections = config.markdown_sections(guide.read_text(encoding="utf-8"))
+        keep = [s for s in style.get("setup_sections", []) if s in sections]
+        return "\n\n".join(f"## {s}\n{sections[s]}" for s in keep) or None
+    return None
+
+
 async def run_setup(transport):
     """Setup by voice (decision 40): no account yet, so no voiceprint filter
     and no wake name; everything is answered."""
@@ -474,9 +490,11 @@ async def run_setup(transport):
             state.voice_learnt = True
             await task.queue_frames([LLMMessagesAppendFrame(
                 messages=[{"role": "user", "content": "SETUP voice learnt"}], run_llm=False)])
+            await notify({"type": "setup", "step": "voice", "value": "learnt"})
 
     tools = voice_setup.make_tools(state, ACCOUNTS, SETTINGS["languages"], fix_language,
-                                   enrol_voice, notify, SETTINGS["setup"]["password_digits"])
+                                   enrol_voice, notify, SETTINGS["setup"]["password_digits"],
+                                   style_for=spoken_style)
     aggregators = turns(st, LLMContext(tools=tools))
     pipeline = Pipeline(
         [

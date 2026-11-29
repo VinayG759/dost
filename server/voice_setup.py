@@ -2,9 +2,10 @@
 
 1. Dost asks which language they prefer. Speech-to-text detects the language
    meanwhile, and the voice follows it; set_language fixes both from then on.
-2. Dost asks who will use it: set_kind. For an older person or a student the
-   app moves on to the on-screen setup.
-3. A blind user does the rest by voice: name, Dost's name, family to call, a
+2. In that language, Dost asks who will use it: set_kind.
+3. A blind or low-vision user carries on by voice. An older person or a student
+   is asked whether to carry on by voice or on the screen: choose_mode
+   (decision 40). By voice, the rest is the same as for a blind user: name, Dost's name, family to call, a
    username and a password the server makes (new_password); finish_setup
    creates the account and signs in.
 
@@ -40,6 +41,7 @@ from voiceprint import RATE, pcm16_to_float, speech_only
 class SetupState:
     language: str | None = None   # fixed by set_language
     kind: str | None = None
+    mode: str | None = None       # "voice" | "screen"; blind users are always "voice"
     person: dict | None = None    # once finish_setup has made the account
     voice_learnt: bool = False
     speech: list = field(default_factory=list)  # their speech so far, 16 kHz float
@@ -89,9 +91,11 @@ def new_password(digits: int = 8) -> str:
 
 
 def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_language,
-               enrol_voice, notify, password_digits: int = 8) -> list:
+               enrol_voice, notify, password_digits: int = 8, style_for=lambda code: None) -> list:
     """fix_language(code): sets speech-to-text and the voice to that language.
-    enrol_voice(person_id) -> bool: learns their voice from the setup speech."""
+    enrol_voice(person_id) -> bool: learns their voice from the setup speech.
+    style_for(code) -> str | None: how people really speak that language, from
+    its family-written guide when there is one (e.g. Kannada)."""
 
     async def set_language(params: FunctionCallParams, code: str):
         """Fix the language they chose. From now on speak only this language.
@@ -106,6 +110,9 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
             state.language = code
             await notify({"type": "setup", "step": "language", "value": code})
             result = {"language": languages[code]}
+            style = style_for(code)
+            if style:
+                result["speak_like_this"] = style
         logger.info(f"SETUP set_language({code}) -> {result}")
         await params.result_callback(result)
 
@@ -120,9 +127,29 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
         else:
             state.kind = kind
             await notify({"type": "setup", "step": "kind", "value": kind})
-            result = ({"kind": kind, "next": "ask their name"} if kind == "blind" else
-                      {"kind": kind, "next": "the rest of the setup is on the screen; say so in a few words"})
+            if kind == "blind":
+                state.mode = "voice"
+                result = {"kind": kind, "next": "everything continues by voice; ask their name"}
+            else:
+                result = {"kind": kind, "next": "ask, in one short question, whether they'd like to carry on "
+                                                "by voice or on the screen; then call choose_mode"}
         logger.info(f"SETUP set_kind({kind}) -> {result}")
+        await params.result_callback(result)
+
+    async def choose_mode(params: FunctionCallParams, mode: str):
+        """For an older person or a student: carry on setting up by voice, or on the screen.
+
+        Args:
+            mode: "voice" or "screen".
+        """
+        if mode not in ("voice", "screen") or state.kind not in ("older", "student"):
+            result = {"error": "mode is voice or screen, and only for an older person or a student"}
+        else:
+            state.mode = mode
+            await notify({"type": "setup", "step": "mode", "value": mode})
+            result = ({"mode": mode, "next": "ask their name"} if mode == "voice" else
+                      {"mode": mode, "next": "say in a few words that the rest is on the screen; nothing more"})
+        logger.info(f"SETUP choose_mode({mode}) -> {result}")
         await params.result_callback(result)
 
     async def make_password(params: FunctionCallParams):
@@ -131,7 +158,7 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
 
     async def finish_setup(params: FunctionCallParams, name: str, dost_name: str,
                            username: str, password: str, family: list | None = None):
-        """Create their account once every answer is confirmed (blind users only).
+        """Create their account once every answer is confirmed (setup by voice only).
 
         Args:
             name: Their name, as they said it.
@@ -141,8 +168,8 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
             family: People to call: a list of {"name", "relation", "phone"}, each phone read back and confirmed. Empty if none.
         """
         try:
-            if state.language is None or state.kind != "blind":
-                raise AccountError("set the language and kind first")
+            if state.language is None or state.kind is None or state.mode != "voice":
+                raise AccountError("set the language, who it's for, and voice setup first")
             user = username.strip().lower()
             if not user.isascii() or not user.replace("_", "").isalnum():
                 raise AccountError("username must be English letters and digits")
@@ -150,7 +177,7 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
                 raise AccountError("that username is taken; suggest another")
             if state.person is None:
                 state.person = accounts.create_person(
-                    kind="blind", language=state.language, name=name, dost_name=dost_name,
+                    kind=state.kind, language=state.language, name=name, dost_name=dost_name,
                     family=[{k: str(f.get(k, "")) for k in ("name", "relation", "phone")}
                             for f in (family or [])])
             try:
@@ -166,7 +193,8 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
             await params.result_callback(result)
             return
         state.voice_learnt = enrol_voice(state.person["id"])
-        await notify({"type": "setup", "step": "done", "token": token, "person": state.person})
+        await notify({"type": "setup", "step": "done", "token": token, "person": state.person,
+                      "voice_learnt": state.voice_learnt})
         result = {"done": True, "voice_learnt": state.voice_learnt}
         if not state.voice_learnt:
             result["voice"] = ("need a little more of their voice: ask them to tell you about "
@@ -174,4 +202,4 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
         logger.info(f"SETUP finish_setup -> {result}")
         await params.result_callback(result)
 
-    return [set_language, set_kind, make_password, finish_setup]
+    return [set_language, set_kind, choose_mode, make_password, finish_setup]

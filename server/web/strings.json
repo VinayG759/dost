@@ -90,7 +90,8 @@
     "save": "Save",
     "kind_older": "Older person",
     "kind_blind": "Blind / low vision",
-    "kind_student": "Student"
+    "kind_student": "Student",
+    "learningVoice": "Account ready. Keep chatting for a moment so Dost can learn your voice."
   },
   "kn": {
     "langTitle": "ಯಾವ ಭಾಷೇಲಿ ಮಾತಾಡ್ಬೇಕು?",
@@ -183,7 +184,8 @@
     "save": "ಉಳಿಸಿ",
     "kind_older": "ಹಿರಿಯರು",
     "kind_blind": "ಕಣ್ಣು ಕಾಣದವರು",
-    "kind_student": "ಸ್ಟೂಡೆಂಟ್"
+    "kind_student": "ಸ್ಟೂಡೆಂಟ್",
+    "learningVoice": "ಅಕೌಂಟ್ ಆಯ್ತು. ದೋಸ್ತ್ ನಿಮ್ಮ ಧ್ವನಿ ಕಲಿಯೋಕೆ ಇನ್ನೂ ಸ್ವಲ್ಪ ಮಾತಾಡಿ."
   },
   "hi": {
     "langTitle": "किस भाषा में बात करनी है?",
@@ -276,6 +278,7 @@
     "save": "सेव करें",
     "kind_older": "बुज़ुर्ग",
     "kind_blind": "दृष्टिबाधित",
-    "kind_student": "स्टूडेंट"
+    "kind_student": "स्टूडेंट",
+    "learningVoice": "अकाउंट बन गया। थोड़ी देर और बात कीजिए, ताकि दोस्त आपकी आवाज़ पहचान ले।"
   }
 }

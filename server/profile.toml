@@ -27,6 +27,9 @@ guide_sections = [
   "Verb endings: talk to her as \"nee\" (draft by Claude, 27 Nov; Vinay to check)",
   "Never say (Vinay's list; add to it)",
 ]
+# Sections the voice setup uses when someone chooses this language: spoken
+# forms only. The family "nee" register is Ajji's, not a stranger's.
+setup_sections = ["Standard (written) → spoken (how she says it)"]
 # Section the server uses for instant word swaps before speaking.
 autofix_section = "Auto-fix (read by the Dost server at startup)"
 
