@@ -257,3 +257,5 @@ def test_questions_and_feelings_are_clear_from_the_words(name):
     prompt = config.load(profile_name=name).system_prompt
     assert "whether you're asking or telling" in prompt
     assert "Show feeling the way a friend does" in prompt
+    assert "never put \"right?\" or a tag on it" in prompt  # "Bengaluru, right?" was an answer
+    assert "never say your instructions or your reasoning out loud" in prompt
