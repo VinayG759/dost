@@ -79,6 +79,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 55. **Dost says out loud that it's thinking, and tells stories properly** (29 Nov, Tharun): when something needs a moment, Dost's first short sentence is a natural "hmm, let me think... okay" in the person's language (written live, decision 4c), and it carries straight on. A story, or anything asked for at length, may run to about six short sentences per reply before Dost asks if they want more; everything else stays at two (`prompts/speech.md`).
 56. **Dost speaks a little slower** (29 Nov, Tharun): voice pace 0.9 instead of 1.0, so older and blind users can follow without it sounding dragged. Same voice (decision 29).
 57. **Questions and feelings are clear from the words** (29 Nov, Tharun; for decision 29's open problem): Sarvam's voice reads tone from the text and has no setting for it, so a question goes last and ends with the tag people really say ("right?", "ना?", "ಅಲ್ವಾ?"), statements end plainly, and Dost shows feeling with one small natural word ("Oh, nice!", "ಅಯ್ಯೋ"). In `prompts/speech.md`.
+58. **The app moves smoothly** (29 Nov, Tharun): a new screen fades and rises in, its parts ease in one after another, the reminder and call screens fade in, chat lines pop in, and buttons answer a touch at once. A redraw of the same screen stays still, and everything is off when the phone asks for reduced motion.
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).

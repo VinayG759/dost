@@ -184,3 +184,34 @@ body.dark.home .stat > svg, body.dark .home .stat > svg { color: var(--bright); 
 .switch.quiet { border: 0; background: #5E2D5E10; font-size: 14px; min-height: 46px; }
 body.dark .switch.quiet { background: #ffffff12; color: var(--aqua); }
 @media (prefers-reduced-motion: reduce) { .orb .ring { animation: none; } }
+
+/* ---- motion (29 Nov): screens, cards and touches move smoothly; off for reduced motion ---- */
+::view-transition-old(root) { animation: 160ms ease-in both fadeOut; }
+::view-transition-new(root) { animation: 260ms cubic-bezier(.2, .7, .2, 1) both riseIn; }
+.enter { animation: riseIn 260ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fadeOut { to { opacity: 0; } }
+/* the parts of a screen ease in one after another */
+[data-arrive="1"] main > * { animation: riseIn 320ms cubic-bezier(.2, .7, .2, 1) both; }
+[data-arrive="1"] main > :nth-child(2) { animation-delay: 30ms; } [data-arrive="1"] main > :nth-child(3) { animation-delay: 60ms; }
+[data-arrive="1"] main > :nth-child(4) { animation-delay: 90ms; } [data-arrive="1"] main > :nth-child(5) { animation-delay: 120ms; }
+[data-arrive="1"] main > :nth-child(6) { animation-delay: 150ms; } [data-arrive="1"] main > :nth-child(n+7) { animation-delay: 180ms; }
+[data-arrive="1"] main > .appbar { animation: none; }
+[data-arrive="1"] .cards > *, [data-arrive="1"] ul.list > li { animation: riseIn 300ms cubic-bezier(.2, .7, .2, 1) both; }
+[data-arrive="1"] .cards > :nth-child(2), [data-arrive="1"] ul.list > li:nth-child(2) { animation-delay: 40ms; }
+[data-arrive="1"] .cards > :nth-child(n+3), [data-arrive="1"] ul.list > li:nth-child(n+3) { animation-delay: 80ms; }
+.bubble, .entry { animation: riseIn 240ms cubic-bezier(.2, .7, .2, 1) both; }
+.fullscreen.enter { animation: popIn 280ms cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes popIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+/* touches answer at once */
+.btn, .chip, .choice, .iconbtn, .switch, .card[href], .tabs button {
+  transition: transform 120ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
+.btn:active, .chip:active, .choice:active, .iconbtn:active, .switch:active, .card[href]:active { transform: scale(.97); }
+.card[href]:hover { box-shadow: 0 2px 4px #2A152912, 0 12px 28px #2A15291f; }
+.orb { transition: background 400ms ease, color 400ms ease, transform 400ms ease; }
+.state { transition: background-color 300ms ease, color 300ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  [data-arrive="1"] main > *, [data-arrive="1"] .cards > *, [data-arrive="1"] ul.list > li, .bubble, .entry, .enter, .fullscreen.enter { animation: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  .btn:active, .chip:active, .choice:active, .iconbtn:active, .switch:active, .card[href]:active { transform: none; }
+}

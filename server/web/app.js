@@ -178,7 +178,7 @@ function hideOverlay() { if (overlay) { overlay.remove(); overlay = null; } }
 function showReminder(m) {
   hideOverlay();
   overlay = document.createElement("section");
-  overlay.className = "fullscreen"; overlay.setAttribute("role", "alertdialog"); overlay.setAttribute("aria-live", "assertive");
+  overlay.className = "fullscreen enter"; overlay.setAttribute("role", "alertdialog"); overlay.setAttribute("aria-live", "assertive");
   overlay.innerHTML = `<span class="small" style="color: var(--aqua)">${esc(m.time || "")} · ${t("dostSpeaking")}</span>
     <div class="orb">${icon("pill")}</div><h1 class="center" style="font-size: 34px">${esc(m.what)}</h1>
     <p class="center" style="font-size: 20px">${t("reminderAnswers")}</p>`;
@@ -188,7 +188,7 @@ function showReminder(m) {
 function showCall(m) {
   hideOverlay();
   overlay = document.createElement("section");
-  overlay.className = "fullscreen"; overlay.style.background = "var(--bg)"; overlay.style.color = "var(--ink)";
+  overlay.className = "fullscreen enter"; overlay.style.background = "var(--bg)"; overlay.style.color = "var(--ink)";
   overlay.innerHTML = `<div class="orb"><span style="font-size: 52px; font-weight: 700">${esc((m.name || "?")[0])}</span></div>
     <h1 class="center">${esc(m.name)}</h1><p class="center muted">${t("calling")}</p>
     <button class="btn danger" data-act="hangup" style="margin-top: auto">${icon("hangup")}${t("endCall")}</button>`;
@@ -484,12 +484,28 @@ async function render() {
     if (["home", "settings"].includes(route) && !me) { if (!token) return go("signin"); await loadMe(); }
     if (route === "home" || route === "voicesetup") health = await api("/api/dost/state");
     const html = await (screens[route] || screens.voicesetup)(arg, arg2, arg3);
-    app.innerHTML = html;
+    await show(html, location.hash !== shownHash);
+    shownHash = location.hash;
     app.querySelector("h1")?.focus?.();
     after(route);
   } catch (e) { app.innerHTML = `<main><div class="banner attention">${icon("alert")}${esc(t("error", { msg: e.message }))}</div><button class="btn" onclick="location.reload()">↻</button></main>`; }
 }
 let health = { missing_keys: [] };
+// Moving to another screen fades the old one out and the new one in (View Transitions
+// where the phone's browser has them, a CSS fade otherwise). Redrawing the same
+// screen (a chip picked, a reminder added) just swaps, with no flash.
+let shownHash = null;
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function show(html, moving) {
+  app.dataset.arrive = moving ? "1" : "";  // the parts of a new screen ease in; a redraw stays still
+  if (!moving || calm()) { app.innerHTML = html; return; }
+  if (document.startViewTransition) {
+    await document.startViewTransition(() => { app.innerHTML = html; }).updateCallbackDone;
+    return;
+  }
+  app.innerHTML = html;
+  app.firstElementChild?.classList.add("enter");
+}
 function after(route) {
   if (route === "person" && document.getElementById("summary")) {
     const [, pid] = location.hash.slice(1).split("/"), el = document.getElementById("summary");
