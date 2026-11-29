@@ -97,7 +97,7 @@ def spellings(name: str, language: str) -> list[str]:
     k = (name.strip().lower(), language)
     if k not in _SPELLINGS:
         _SPELLINGS[k] = []
-        if language != "en-IN" and os.environ.get("SARVAM_API_KEY"):
+        if name.isascii() and language != "en-IN" and os.environ.get("SARVAM_API_KEY"):
             try:
                 r = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"]).text.transliterate(
                     input=name, source_language_code="en-IN", target_language_code=language)
@@ -235,7 +235,8 @@ async def unenrol(user: str | None = None, authorization: str | None = Header(No
 
 
 @app.websocket("/ws")
-async def ws(websocket: WebSocket, user: str | None = None, setup: str | None = None):
+async def ws(websocket: WebSocket, user: str | None = None, token: str | None = None,
+             setup: str | None = None):
     await websocket.accept()
     if missing_keys():
         # Round 2 rule: start without keys and say so, never crash.
@@ -252,7 +253,12 @@ async def ws(websocket: WebSocket, user: str | None = None, setup: str | None = 
         ),
     )
     if setup:
-        await run_setup(transport)
+        await run_setup(transport)  # no account yet, so no token
+        return
+    try:  # only a login that looks after this person reaches their Dost
+        ACCOUNTS.check_access(ACCOUNTS.who(token or ""), user or "")
+    except AccountError:
+        await websocket.close(code=4003, reason="sign in again")
         return
     p = profile_for(user)
     if p.live:  # one live Dost per profile: a new connection ends the old one
@@ -433,7 +439,10 @@ async def run_setup(transport):
     cfg = config.load(profile_name=SETTINGS["setup"]["profile"])
     st = cfg.settings
     state = voice_setup.SetupState()
-    stt = speech_in(st, None, None)  # detects the language until one is chosen
+    # Detects the language until one is chosen. The mode can only be set at the
+    # start, so it is the blind profile's (mixed speech) from the first word.
+    mode = config.load(profile_name=SETTINGS["kinds"]["blind"]).settings["stt"].get("mode")
+    stt = speech_in(st, None, mode)
     tts = voice_out(st, Language(cfg.profile["user"]["language"]))
     task = None
 
@@ -443,9 +452,8 @@ async def run_setup(transport):
 
     async def fix_language(code: str):
         language = Language(code)
-        mode = config.load(profile_name=SETTINGS["kinds"]["blind"]).settings["stt"].get("mode")
         await task.queue_frames([
-            STTUpdateSettingsFrame(delta=SarvamSTTService.Settings(language=language, mode=mode)),
+            STTUpdateSettingsFrame(delta=SarvamSTTService.Settings(language=language)),
             TTSUpdateSettingsFrame(delta=SarvamTTSService.Settings(language=language)),
         ])
 

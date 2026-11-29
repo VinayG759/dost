@@ -84,7 +84,7 @@ def server(tmp_path, monkeypatch):
                       family=[{"name": "Asha", "relation": "sister", "phone": "+91 98450 00000"}],
                       person_id="blind")
     acc.create_person(kind="older", language="kn-IN", name="Gangamma", dost_name="Dost",
-                      family=[], person_id="ajji")
+                      family=[], person_id="ajji", call_them="Ajji")  # as the seed does
     acc.add_login("ravi", "password1", role="person", people=["blind"])
     acc.add_login("ajji", "password2", role="person", people=["ajji"])
     monkeypatch.setattr(bot, "ACCOUNTS", acc)
@@ -198,3 +198,24 @@ def test_the_app_pages_are_served(server):
     assert client.get("/").status_code == 200
     assert client.get("/app.js").status_code == 200
     assert client.get("/api/dost/state").json()["user"] == "ajji"
+
+
+def test_a_websocket_needs_a_token_for_that_person(server, monkeypatch):
+    _, client, tokens = server
+    monkeypatch.setenv("SARVAM_API_KEY", "x")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    token = tokens["ajji"]["Authorization"].removeprefix("Bearer ")
+    for url in ["/ws?user=blind", f"/ws?user=blind&token={token}", "/ws?user=blind&token=nonsense"]:
+        with client.websocket_connect(url) as ws:
+            with pytest.raises(WebSocketDisconnect) as e:
+                ws.receive_bytes()
+        assert e.value.code == 4003, url
+
+
+def test_dost_calls_them_what_the_account_says(server):
+    bot, _, _ = server
+    assert 'You call her "Ajji"' in bot.profile_for("ajji").config.system_prompt  # decision 4e
+    grandpa = bot.ACCOUNTS.create_person(kind="older", language="kn-IN", name="Shivanna",
+                                         dost_name="Dost", family=[])
+    assert '"Shivanna"' in bot.profile_for(grandpa["id"]).config.system_prompt
+    assert "call them Ravi" in bot.profile_for("blind").config.system_prompt

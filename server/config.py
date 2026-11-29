@@ -82,8 +82,8 @@ def parse_autofix(body: str, where: str) -> list[tuple[str, str]]:
 
 def apply_person(profile: dict, person: dict, language_names: dict, extra_wake_words=()) -> dict:
     """A person from accounts (decision 37) on top of the base profile for their
-    kind: their language, name, what they call Dost, and family. What Dost calls
-    them (call_her) stays the base profile's (decision 4e: "Ajji")."""
+    kind: their language, name, what they call Dost, what Dost calls them
+    (call_them; "Ajji" for her, decision 4e), and family."""
     lang = person["language"]
     if lang not in language_names:
         raise ConfigError(f"person {person['id']}: no name for language {lang!r} in [languages]")
@@ -94,7 +94,9 @@ def apply_person(profile: dict, person: dict, language_names: dict, extra_wake_w
     members = [f"{f['name']} ({f['relation']})" for f in person.get("family", [])]
     return {**profile,
             "user": {**profile["user"], "language": lang, "language_name": language_names[lang],
-                     "name": person["name"]},
+                     "name": person["name"],
+                     "call_her": person.get("call_them") or profile["user"].get("call_her")
+                                 or person["name"]},
             "dost": {**profile["dost"], "name": dost_name, "wake_words": list(dict.fromkeys(words))},
             "family": {**profile.get("family", {}), "members": members}}
 
@@ -165,6 +167,8 @@ def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None 
     template = read(prompt_path)
     blanks = {**profile["user"], **profile["dost"],
               "name": profile["user"].get("name", "not known yet"),
+              "call_her": profile["user"].get("call_her") or profile["user"].get("name")
+                          or "by their name, once they tell you",
               "name_of_dost": profile["dost"]["name"],
               "family": ", ".join(profile.get("family", {}).get("members", [])) or "not known yet",
               "style_guide": "\n\n".join(picked),

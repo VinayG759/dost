@@ -102,8 +102,8 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
         if code not in languages:
             result = {"error": f"unknown code {code!r}", "codes": languages}
         else:
-            state.language = code
             await fix_language(code)
+            state.language = code
             await notify({"type": "setup", "step": "language", "value": code})
             result = {"language": languages[code]}
         logger.info(f"SETUP set_language({code}) -> {result}")
