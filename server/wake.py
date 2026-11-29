@@ -65,7 +65,7 @@ class WakeGate:
 
 
 class WakeFilter(FrameProcessor):
-    """on_heard(): called for each sentence that goes on to Claude."""
+    """on_heard(): awaited for each sentence that goes on to Claude."""
 
     def __init__(self, gate: WakeGate, on_heard=None, **kwargs):
         super().__init__(**kwargs)
@@ -82,5 +82,5 @@ class WakeFilter(FrameProcessor):
                 logger.info(f"WAKE ignored (asleep): {frame.text}")
             return
         if isinstance(frame, TranscriptionFrame) and self.on_heard:
-            self.on_heard()
+            await self.on_heard()
         await self.push_frame(frame, direction)

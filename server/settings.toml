@@ -30,6 +30,11 @@ pace = 1.0
 # Seconds of voice before it counts as speech. A quick "haa" / "hmm" while
 # Dost is talking stays under this and doesn't interrupt (decision 28).
 speech_start_secs = 0.35
+# Seconds of quiet before Dost decides they've stopped talking. Older people
+# and blind users pause mid-answer ("No, just... calls from my contacts"):
+# 0.2 cut them into pieces (phone test, 29 Nov). Longer waits a little more
+# before replying.
+pause_secs = 0.8
 
 [files]
 # Paths are relative to this file. Rules every user shares (reminders, safety).

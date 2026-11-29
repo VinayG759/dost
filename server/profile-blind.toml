@@ -21,3 +21,7 @@ wake_words = ["dost", "दोस्त", "ದೋಸ್ತ್", "ದೋಸ್ತ"
 
 [files]
 prompt = "prompts/blind.md"
+
+[features]
+# Dost keeps the last conversation's language and asks before switching (language.py).
+switch_language = true

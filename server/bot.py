@@ -63,6 +63,7 @@ import chatlog
 import classes
 import config
 import family
+import language as language_switch
 import voice_setup
 import seed_accounts
 from accounts import AccountError, Accounts
@@ -331,6 +332,13 @@ def claude(st: dict, system_prompt: str) -> AnthropicLLMService:
     )
 
 
+def language_frames(code: str) -> list:
+    """Frames that move speech-to-text and the voice to another language, live."""
+    language = Language(code)
+    return [STTUpdateSettingsFrame(delta=SarvamSTTService.Settings(language=language)),
+            TTSUpdateSettingsFrame(delta=SarvamTTSService.Settings(language=language))]
+
+
 def voice_out(st: dict, language: Language) -> SarvamTTSService:
     return SarvamTTSService(
         api_key=os.environ["SARVAM_API_KEY"],
@@ -350,7 +358,8 @@ def turns(st: dict, context: LLMContext) -> LLMContextAggregatorPair:
             # A quick "haa" / "hmm" while Dost talks stays under speech_start_secs
             # and doesn't interrupt. "Is she finished?" is Smart Turn v3 (default).
             vad_analyzer=SileroVADAnalyzer(
-                params=VADParams(start_secs=st["turns"]["speech_start_secs"])
+                params=VADParams(start_secs=st["turns"]["speech_start_secs"],
+                                 stop_secs=st["turns"]["pause_secs"])
             ),
             # Speech we drop (asleep, not the owner) leaves a turn with no
             # transcript. Pipecat's default then speaks a fixed "please repeat"
@@ -407,6 +416,10 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
     tools = yaad.make_tools(store, tz, notify)
     # Decision 19: only numbers from the account's family list are ever dialled.
     tools += family.make_tools(p.person["family"] if p.person else [], notify)
+    if p.person and cfg.profile.get("features", {}).get("switch_language"):
+        async def fix_language(code: str):
+            await task.queue_frames(language_frames(code))
+        tools += language_switch.make_tools(ACCOUNTS, p.key, SETTINGS["languages"], fix_language, notify)
     if p.has_classes:
         tools += classes.make_tools(p.class_gate, p.notes, tz)
     context = LLMContext(tools=tools)
@@ -425,9 +438,10 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
     async def on_dost_said(aggregator, message):
         p.chats.said("dost", message.content)
 
-    def talked():
+    async def heard():
         if p.person:  # the guardian sees when they last talked (decision 37)
             ACCOUNTS.touch(p.key, f"{datetime.now(tz):%H:%M}")
+        await notify({"type": "heard"})  # the app shows Dost working on a reply
 
     def in_class(text: str) -> bool:
         # Not the owner's voice while a class is on: the teacher (decision 17).
@@ -446,7 +460,7 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
             owner,  # answers only its owner's voice (decision 17)
             # In class, save what's taught and stay silent (decision 23).
             *([classes.ClassRecorder(p.class_gate, p.notes, tz)] if p.has_classes else []),
-            WakeFilter(gate, on_heard=talked),  # asleep until they say Dost's name (decision 35)
+            WakeFilter(gate, on_heard=heard),  # asleep until they say Dost's name (decision 35)
             aggregators.user(),
             llm,
             register,
@@ -513,11 +527,7 @@ async def run_setup(transport, signin: bool = False, language: str | None = None
             await task.queue_frames([RTVIServerMessageFrame(data=data)])
 
     async def fix_language(code: str):
-        language = Language(code)
-        await task.queue_frames([
-            STTUpdateSettingsFrame(delta=SarvamSTTService.Settings(language=language)),
-            TTSUpdateSettingsFrame(delta=SarvamTTSService.Settings(language=language)),
-        ])
+        await task.queue_frames(language_frames(code))
 
     def enrol_voice(pid: str) -> bool:
         if EMBEDDER is None or state.speech_secs() < VOICE["enrol_min_secs"]:

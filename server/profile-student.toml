@@ -22,5 +22,7 @@ wake_words = ["dost", "दोस्त", "ದೋಸ್ತ್", "ದೋಸ್ತ"
 prompt = "prompts/student.md"
 
 [features]
+# Dost keeps the last conversation's language and asks before switching (language.py).
+switch_language = true
 # Class mode: start_class / end_class / read_class (server/classes.py).
 class_notes = true
