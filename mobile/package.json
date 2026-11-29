@@ -3,7 +3,7 @@
   "private": true,
   "description": "Dost Android app: a Capacitor shell around the Dost web app (decision 37)",
   "scripts": {
-    "copy-web": "node -e \"require('fs').cpSync('../server/web','www',{recursive:true})\"",
+    "copy-web": "node -e \"const fs=require('fs');fs.cpSync('../server/web','www',{recursive:true});const u=process.env.DOST_SERVER_URL;if(!u)throw new Error('set DOST_SERVER_URL');fs.writeFileSync('www/config.js','window.DOST_SERVER = '+JSON.stringify(u)+';\\n')\"",
     "sync": "npm run copy-web && npx cap sync android"
   },
   "dependencies": {

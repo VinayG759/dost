@@ -29,6 +29,7 @@ import numpy as np
 import soundfile as sf
 import uvicorn
 from dotenv import load_dotenv
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, Header, Request, WebSocket
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -167,6 +168,10 @@ def missing_keys() -> list[str]:
 
 
 app = FastAPI()
+# The Android app runs its screens from the phone (http://localhost, a secure
+# page so the mic works) and calls this server from there.
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost", "https://localhost", "capacitor://localhost"],
+                   allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
 app.include_router(accounts_api.router(ACCOUNTS, reminders_for))
 
 

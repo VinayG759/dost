@@ -40,6 +40,8 @@ let STR = {}, lang = store.get("lang", null), token = store.get("token", null), 
 let draft = store.get("draft", { family: [] });
 let live = null; // the running conversation
 const app = document.getElementById("app");
+// Where the Dost server is. Empty on the web (same address); the Android app sets it in config.js.
+const BASE = (window.DOST_SERVER || "").replace(/\/$/, "");
 
 function t(key, vars = {}) {
   const k = (LANGS.find((l) => l.code === lang) || {}).key || "en";
@@ -49,7 +51,7 @@ function t(key, vars = {}) {
 }
 async function api(path, opts = {}) {
   const headers = { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(opts.headers || {}) };
-  const r = await fetch(path, { ...opts, headers });
+  const r = await fetch(BASE + path, { ...opts, headers });
   const body = await r.json().catch(() => ({}));
   if (r.status === 401 && token) { signOut(); throw new Error(body.detail || "signed out"); }
   if (!r.ok) throw new Error(body.detail || body.error || r.statusText);
@@ -111,7 +113,7 @@ function stopLive() { if (live) { live.stop(); live = null; } }
 async function talk({ user, setup = false, onUser, onDost, onMessage, onState }) {
   stopLive();
   try {
-    live = await startDost({ user, token, setup, onUser, onDost, onState, onMessage: (m) => { handleMessage(m); onMessage && onMessage(m); } });
+    live = await startDost({ user, token, setup, server: BASE ? new URL(BASE) : undefined, onUser, onDost, onState, onMessage: (m) => { handleMessage(m); onMessage && onMessage(m); } });
   } catch (e) { onState && onState("error", e); }
 }
 function handleMessage(m) {
@@ -381,7 +383,7 @@ app.addEventListener("click", async (e) => {
       const vs = document.getElementById("vstate"), orb = document.getElementById("vorb"); orb.classList.add("listening"); b.disabled = true;
       const wav = await recordWav(15, (s) => { vs.textContent = t("recording", { s }); });
       const pid = me.people[0].id;
-      const r = await fetch(`/api/voice/enrol?user=${encodeURIComponent(pid)}`, { method: "POST", headers: { "Content-Type": "audio/wav", Authorization: "Bearer " + token }, body: wav });
+      const r = await fetch(BASE + `/api/voice/enrol?user=${encodeURIComponent(pid)}`, { method: "POST", headers: { "Content-Type": "audio/wav", Authorization: "Bearer " + token }, body: wav });
       const j = await r.json().catch(() => ({}));
       orb.classList.remove("listening"); b.disabled = false;
       if (!r.ok) { vs.textContent = j.error || j.detail || r.statusText; return; }

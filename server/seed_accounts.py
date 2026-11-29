@@ -1,5 +1,6 @@
 """Creates the ready-made accounts (decision 37) if they don't exist yet:
-Ajji (Gangamma, Kannada), a demo blind user (Hindi, calls Dost "Mitra"), and
+Ajji (Gangamma, Kannada), a demo blind user (Hindi, calls Dost "Mitra"), a demo
+student (Asha, Hindi), and
 Vinay's guardian login that sees both.
 
 Passwords come from .env (AJJI_PASSWORD, BLIND_PASSWORD, GUARDIAN_PASSWORD) so
@@ -31,8 +32,13 @@ def seed(accounts: Accounts) -> list[str]:
         accounts.create_person(kind="blind", language="hi-IN", name="Ravi", dost_name="Mitra",
                                family=[], person_id="blind")
         made.append("person blind")
+    if "student" not in people:
+        accounts.create_person(kind="student", language="hi-IN", name="Asha", dost_name="Dost",
+                               family=[], person_id="student")
+        made.append("person student")
     for username, env, role, who in [("ajji", "AJJI_PASSWORD", "person", ["ajji"]),
                                      ("ravi", "BLIND_PASSWORD", "person", ["blind"]),
+                                     ("student", "STUDENT_PASSWORD", "person", ["student"]),
                                      ("vinay", "GUARDIAN_PASSWORD", "guardian", ["ajji", "blind"])]:
         if username not in accounts.data["logins"] and os.environ.get(env):
             accounts.add_login(username, os.environ[env], role=role, people=who)
