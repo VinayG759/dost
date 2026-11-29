@@ -75,9 +75,9 @@ def test_class_notes_say_who_spoke(tmp_path):
 
 @pytest.fixture
 def server(tmp_path, monkeypatch):
+    import bot  # loads .env, so the keys are removed after it
     for k in ["SARVAM_API_KEY", "ANTHROPIC_API_KEY"]:
         monkeypatch.delenv(k, raising=False)
-    import bot
     from accounts import Accounts
     acc = Accounts(tmp_path / "accounts.json")
     acc.create_person(kind="blind", language="hi-IN", name="Ravi", dost_name="Mitra",
