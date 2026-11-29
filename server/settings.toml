@@ -28,7 +28,9 @@ model = "saaras:v4"
 # Decision 29: Vinay picked this voice by ear, 27 Nov; all three users.
 model = "bulbul:v4-flash"
 voice = "chaitra_kn_conversation"
-pace = 1.0
+# Slowed a little from 1.0 (Tharun's phone test, 29 Nov): easier to follow for
+# older and blind users without sounding dragged. Sarvam accepts 0.5 to 2.0.
+pace = 0.9
 
 [turns]
 # Seconds of voice before it counts as speech. A quick "haa" / "hmm" while

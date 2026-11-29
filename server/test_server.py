@@ -245,3 +245,8 @@ def test_stories_run_longer_and_dost_says_it_is_thinking(name):
     prompt = config.load(profile_name=name).system_prompt
     assert "up to about six short sentences per reply" in prompt
     assert "a natural sign that you're on it" in prompt
+
+
+def test_dost_speaks_a_little_slower_than_normal():
+    pace = config.load().settings["tts"]["pace"]
+    assert 0.85 <= pace < 1.0  # slower, but not dragged
