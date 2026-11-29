@@ -58,6 +58,7 @@ from sarvamai import SarvamAI
 import accounts_api
 import classes
 import config
+import family
 import seed_accounts
 from accounts import AccountError, Accounts
 import voiceprint
@@ -299,6 +300,8 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
             await task.queue_frames([RTVIServerMessageFrame(data=data)])
 
     tools = yaad.make_tools(store, tz, notify)
+    # Decision 19: only numbers from the account's family list are ever dialled.
+    tools += family.make_tools(p.person["family"] if p.person else [], notify)
     if p.has_classes:
         tools += classes.make_tools(p.class_gate, p.notes, tz)
     context = LLMContext(tools=tools)
