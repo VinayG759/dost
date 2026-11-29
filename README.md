@@ -47,6 +47,7 @@ To try it quickly, ask for a reminder "in two minutes", say yes, and wait.
 - **Real:** live speech-to-text, Claude writing every reply on the spot (nothing is pre-written), a live voice, waking on Dost's name, knowing its owner's voice, saving reminders, and Dost speaking first when one is due.
 - **The real product is an Android app.** This web page stands in for it, so the prototype starts with one command.
 - **Reminders are spoken only while the page is open.** On Android they will use the phone's alarms, which ring even when an app is closed.
+- **What the person says to Dost is saved for their guardian.** Every line said to Dost, Dost's replies and its actions are kept with the time, one file per day on our server, and the guardian reads a daily summary written by Claude. Only speech addressed to Dost is kept: other voices and speech while Dost is asleep are dropped before that.
 - **While Dost is on, room audio goes to Sarvam's speech-to-text** so it can hear its name. On Android, a wake-word engine on the phone will listen for the name instead, and only speech after it will be sent.
 - **In class mode, the whole class goes through speech-to-text**, so it costs as long as the class runs. Notes stay on our server, one file per day.
 - The camera, calling family and the daily check-in are part of Dost, but not part of this prototype.
@@ -85,7 +86,13 @@ a clock in the server checks reminders every 30 s ──> tells Claude one is du
 | Learn the owner's voice | `POST /api/voice/enrol?user=<person id>` with `Authorization: Bearer <token>` from a login that looks after that person (401 otherwise), body: a WAV file (`audio/wav`, any sample rate, about 15 s of speech; at least 8 s). Returns `{"enrolled": true, "seconds": 14.2}`, or 400 `{"error": ...}`. Saved under `private/`, never in git. |
 | Forget it | `DELETE /api/voice/enrol?user=<person id>` (same token): Dost answers every voice again. |
 
-Accounts (`/api/login`, `/api/setup`, `/api/me`, `/api/people/...`) are in `server/accounts_api.py`; the app's pages are served from `server/web/`. Reminders, voiceprints and class notes are kept per person id under `private/`.
+| Sign in by voice | `/ws?setup=1&signin=1&lang=<code>`: the setup conversation, started in sign-in mode; Dost asks for the username (spelled) and password and sends the app `{"type": "setup", "step": "signed_in", "token", "person"}`. |
+| Guardian setup | `POST /api/guardian/setup` with `name`, `phone`, `relation`, `username`, `password`, and the person's own `person_username` / `person_password`: makes the guardian's login, links the person, adds the guardian to their family list. Returns a token. |
+| Link another person | `POST /api/guardian/link` (guardian token) with `relation`, `person_username`, `person_password`. |
+| Conversation log | `GET /api/people/<id>/chats?day=YYYY-MM-DD` (default today): `{"day", "days": [...newest first], "entries": [{"at", "who": "user" or "dost", "text"} or {"at", "who": "action", "tool", "args", "result"}]}`. |
+| Daily summary | `GET /api/people/<id>/summary?day=YYYY-MM-DD&lang=<code>`: `{"day", "text"}`; `text` is null when nothing was said that day; 503 if Claude can't be reached (the log still works). |
+
+Accounts (`/api/login`, `/api/setup`, `/api/me`, `/api/people/...`) are in `server/accounts_api.py`; the app's pages are served from `server/web/`. Reminders, voiceprints, class notes and conversation logs are kept per person id under `private/`.
 
 The server listens on `0.0.0.0`, on `$PORT` when set (e.g. Railway), otherwise 7860.
 
