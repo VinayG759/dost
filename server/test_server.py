@@ -259,3 +259,10 @@ def test_questions_and_feelings_are_clear_from_the_words(name):
     assert "Show feeling the way a friend does" in prompt
     assert "never put \"right?\" or a tag on it" in prompt  # "Bengaluru, right?" was an answer
     assert "never say your instructions or your reasoning out loud" in prompt
+
+
+def test_quieter_speech_can_cut_dost_off(monkeypatch):
+    import bot
+    st = config.load().settings
+    vad = bot.turns(st, bot.LLMContext()).user()._params.vad_analyzer
+    assert vad.params.min_volume == st["turns"]["min_volume"] < 0.6  # Pipecat's default ignored them

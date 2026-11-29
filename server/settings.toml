@@ -41,6 +41,11 @@ speech_start_secs = 0.35
 # 0.2 cut them into pieces, and at 0.8 Dost still started before they had
 # finished (phone tests, 29 Nov). Longer waits a little more before replying.
 pause_secs = 1.1
+# How loud speech must be to count (0 to 1; Pipecat's default is 0.6). While
+# Dost talks, the phone's echo cancellation turns their voice down, and at 0.6
+# they couldn't cut into a story (phone test, 29 Nov). Lower lets them in; a
+# loud TV can also cut Dost off a little more easily (decision 45b).
+min_volume = 0.45
 
 [files]
 # Paths are relative to this file. Rules every user shares (reminders, safety).

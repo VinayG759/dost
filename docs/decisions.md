@@ -84,6 +84,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 60. **The phone's internet going on and off never restarts Dost** (29 Nov, Tharun's phone test): the app used to redraw on every online/offline change, which ended and restarted the voice link twice; on the phone the restarted link could come back deaf. The link shows its own state ("can't reach the Dost server"), so the online/offline handling is gone.
 61. **The screen stays on while Dost is open** (29 Nov, Tharun's phone test): his phone slept after 30 seconds, which pauses the app and its microphone mid-conversation. The Android app keeps the screen on while it is in front; closing Dost lets the phone sleep as usual.
 62. **Setup ends with Dost saying the account is ready** (29 Nov, Tharun): once the voice is learnt, Dost says in a few words that the account is set up and they can talk now, and only after that line has finished does the app open the home screen.
+63. **Quieter speech can cut Dost off** (29 Nov, Tharun's phone test): he couldn't interrupt a story, because the phone's echo cancellation turns the voice down while Dost plays and Pipecat ignored speech under 0.6 volume. Now 0.45 (`turns.min_volume`). The server already stops the voice and the app drops the audio it has buffered the moment speech is detected. A loud TV can cut Dost off a little more easily (45b).
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).

@@ -359,7 +359,8 @@ def turns(st: dict, context: LLMContext) -> LLMContextAggregatorPair:
             # and doesn't interrupt. "Is she finished?" is Smart Turn v3 (default).
             vad_analyzer=SileroVADAnalyzer(
                 params=VADParams(start_secs=st["turns"]["speech_start_secs"],
-                                 stop_secs=st["turns"]["pause_secs"])
+                                 stop_secs=st["turns"]["pause_secs"],
+                                 min_volume=st["turns"]["min_volume"])
             ),
             # Speech we drop (asleep, not the owner) leaves a turn with no
             # transcript. Pipecat's default then speaks a fixed "please repeat"
