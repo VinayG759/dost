@@ -8,9 +8,11 @@ thinking = "disabled"
 
 [stt]
 model = "saaras:v4"
+# The language is fixed per profile (decision 2: chosen at setup, never
+# detected). A profile can set mode = "codemix" for mixed speech.
 
 [tts]
-# Decision 29: Vinay picked this voice by ear, 27 Nov.
+# Decision 29: Vinay picked this voice by ear, 27 Nov; all three users.
 model = "bulbul:v4-flash"
 voice = "chaitra_kn_conversation"
 pace = 1.0
@@ -43,9 +45,43 @@ check_every_secs = 30
 # Decision 35: after this many seconds with nobody talking, Dost goes back to
 # waiting for its name.
 sleep_after_secs = 60
+# A transcript with fewer letters than this is noise and is ignored. 2 keeps
+# one-syllable answers like "ಹಾ" and "हाँ" (letter + vowel sign).
+min_chars = 2
+
+[audio]
+# Sample rates on the WebSocket: the phone's mic in, Dost's voice out (Hz).
+in_rate = 16000
+out_rate = 24000
+
+[server]
+# The PORT environment variable (set by hosts like Railway) wins over port.
+host = "0.0.0.0"
+port = 7860
 
 [classes]
 # Students' class notes, one text file per day. Path relative to this file;
 # git-ignored. A class longer than max_chars keeps its start and end.
 folder = "../private/classes-{profile}"
 max_chars = 30000
+
+[voice]
+# Owner voice (decision 17): Dost answers only its owner. WeSpeaker ResNet34
+# (open source), fetched by fetch_model.py; git-ignored. Paths relative to
+# this file.
+model = "models/wespeaker_en_voxceleb_resnet34_LM.onnx"
+model_url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34_LM.onnx"
+model_sha256 = "e9848563da86f263117134dfd7ad63c92355b37de492b55e325400c9d9c39012"
+# One voiceprint per profile; git-ignored.
+store = "../private/voiceprint-{profile}.json"
+# Cosine similarity needed to count as the owner. Measured 29 Nov on three
+# Sarvam voices (tests/audio, test_voiceprint.py): same speaker 0.42-0.81,
+# other speakers -0.07 to 0.24. Synthetic, clean audio: not yet measured on
+# a real phone mic in a room; tune with Vinay's voice.
+threshold = 0.35
+# Speech shorter than this isn't matched (it passes; see voiceprint.py).
+min_secs = 1.0
+# Audio kept from before VAD fires, so the start of a word isn't lost.
+preroll_secs = 0.6
+# Enrolment needs at least this much audio (the app asks for about 15 s).
+enrol_min_secs = 8

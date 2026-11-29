@@ -1,15 +1,21 @@
 # A student (decision 23). General profile: no name here. Dost listens
-# quietly in class, then talks them through that day's class in whatever
-# language they speak (decision 2); no word-by-word tuning (decision 4a).
+# quietly in class, then talks them through that day's class in the language
+# chosen at setup (decision 2); no word-by-word tuning (decision 4a).
 
 [user]
-language = "auto"
+# Sarvam language code, fixed at setup. Demo: Hindi (Hinglish).
+language = "hi-IN"
+language_name = "Hindi"
 timezone = "Asia/Kolkata"
+
+[stt]
+# Mixed speech: Hindi in Devanagari, English words in English letters.
+mode = "codemix"
 
 [dost]
 name = "Dost"
-# Must match the voice below, so Hindi verbs agree with it.
-voice_gender = "male"
+# Must match the voice (Chaitra, decision 29), so Hindi verbs agree with it.
+voice_gender = "female"
 wake_words = ["dost", "दोस्त", "ದೋಸ್ತ್", "ದೋಸ್ತ", "தோஸ்த்", "దోస్త్", "দোস্ত"]
 
 [files]
@@ -18,7 +24,3 @@ prompt = "prompts/student.md"
 [features]
 # Class mode: start_class / end_class / read_class (server/classes.py).
 class_notes = true
-
-[tts]
-model = "bulbul:v3"
-voice = "shubh"

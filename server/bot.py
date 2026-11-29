@@ -1,5 +1,5 @@
 """Dost voice loop: live speech in -> Claude -> voice out, for each profile
-(Ajji in Kannada; blind users in whatever language they speak).
+(Ajji in Kannada; blind users and students in the language chosen at setup).
 
 Decisions 26-28 in docs/decisions.md:
 - runs on our server; the keys stay here, never in the phone app
@@ -8,20 +8,29 @@ Decisions 26-28 in docs/decisions.md:
 - interruptions: Dost stops at once and remembers only what she heard;
   short sounds ("haa", "hmm") don't count as interruptions
 
-Run:   .venv/Scripts/python bot.py -t webrtc
-Open:  http://localhost:7860/            (Ajji)
-       http://localhost:7860/?user=blind (a blind user, any language)
-       http://localhost:7860/?user=student (a student: class mode, any language)
+The phone or browser talks to us over one WebSocket (works behind HTTPS
+proxies such as Railway, which take only TCP): /ws?user=<profile>, frames in
+Pipecat's protobuf format, mic 16 kHz in, voice 24 kHz out.
+
+Run:   .venv/Scripts/python bot.py
+Open:  http://localhost:7860/              (Ajji)
+       http://localhost:7860/?user=blind   (a blind user)
+       http://localhost:7860/?user=student (a student: class mode)
 """
 
 import asyncio
+import io
 import os
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import numpy as np
+import soundfile as sf
+import uvicorn
 from dotenv import load_dotenv
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request, WebSocket
+from fastapi.responses import FileResponse, JSONResponse
 from loguru import logger
 
 from pipecat.audio.vad.silero import SileroVADAnalyzer
@@ -36,39 +45,53 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMUserAggregatorParams,
 )
 from pipecat.processors.aggregators.llm_text_processor import LLMTextProcessor
-from pipecat.runner.run import app, main
-from pipecat.runner.types import RunnerArguments
-from pipecat.runner.utils import create_transport
+from pipecat.serializers.protobuf import ProtobufFrameSerializer
 from pipecat.services.anthropic.llm import AnthropicLLMService
 from pipecat.services.sarvam.stt import SarvamSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
-from pipecat.transports.base_transport import TransportParams
+from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPIWebsocketTransport
 
 import classes
 import config
+import voiceprint
 import yaad
 from register import Register
 from reminders import Reminders
-from follow_language import FollowLanguage
 from wake import WakeFilter, WakeGate
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-
 HERE = Path(__file__).resolve().parent
+# Keys live in .env next to the repo; DOST_ENV_FILE points elsewhere (e.g. a worktree).
+load_dotenv(os.environ.get("DOST_ENV_FILE") or HERE.parent / ".env")
 KEYS = ["SARVAM_API_KEY", "ANTHROPIC_API_KEY"]
+SETTINGS = config.load().settings
+VOICE = SETTINGS["voice"]
+
+
+def _embedder():
+    model = HERE / VOICE["model"]
+    if not model.exists():
+        logger.warning(f"VOICE model missing ({model.name}; run fetch_model.py): answering every voice")
+        return None
+    return voiceprint.Embedder(model)
+
+
+EMBEDDER = _embedder()
 
 
 class Profile:
-    """One kind of user: its config, reminder list and live wake gate."""
+    """One kind of user: its config, reminders, voiceprint and live state."""
 
     def __init__(self, name: str):
         self.name = name
         self.config = config.load(profile_name=name)  # stops with a clear message if broken
         self.tz = ZoneInfo(self.config.profile["user"]["timezone"])
-        self.store = Reminders(HERE / self.config.settings["reminders"]["store"], self.tz)
-        self.gate = None  # set while a conversation is live, for the page
         settings = self.config.settings
+        self.store = Reminders(HERE / settings["reminders"]["store"], self.tz)
+        self.voice = voiceprint.OwnerVoice(HERE / settings["voice"]["store"], EMBEDDER,
+                                           settings["voice"]["threshold"])
+        self.gate = None  # set while a conversation is live, for the page
+        self.live = None  # (websocket, task) of the one live conversation
         self.has_classes = bool(self.config.profile.get("features", {}).get("class_notes"))
         self.class_gate = classes.ClassGate(self.config.profile["dost"]["wake_words"])
         self.notes = (classes.ClassNotes(HERE / settings["classes"]["folder"], self.tz,
@@ -88,6 +111,9 @@ def missing_keys() -> list[str]:
     return [k for k in KEYS if not os.environ.get(k)]
 
 
+app = FastAPI()
+
+
 # The main page (decision 1, Round 2 exception) and what it shows.
 @app.get("/", include_in_schema=False)
 async def home():
@@ -104,6 +130,7 @@ async def state(user: str | None = None):
         "name": p.config.profile["dost"]["name"],
         "missing_keys": missing_keys(),
         "awake": bool(p.gate and p.gate.awake),
+        "voice_enrolled": p.voice.enrolled,
         "recording_class": p.class_gate.recording,
         "upcoming": [{"what": r["what"], "repeat": r["repeat"], "when": when(r["due"])}
                      for r in p.store.upcoming() if not r["announced"]],
@@ -112,15 +139,73 @@ async def state(user: str | None = None):
     }
 
 
-async def run_bot(transport, p: Profile):
+def to_16k_mono(data: bytes) -> np.ndarray:
+    audio, rate = sf.read(io.BytesIO(data), dtype="float32")
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    if rate != voiceprint.RATE:
+        n = int(len(audio) * voiceprint.RATE / rate)
+        audio = np.interp(np.linspace(0, len(audio) - 1, n), np.arange(len(audio)), audio)
+    return audio.astype(np.float32)
+
+
+# Voice learning (decision 17): the app sends ~15 s of the owner speaking.
+@app.post("/api/voice/enrol")
+async def enrol(request: Request, user: str | None = None):
+    p = profile_for(user)
+    if EMBEDDER is None:
+        return JSONResponse({"error": "voice model not installed"}, status_code=503)
+    try:
+        samples = voiceprint.speech_only(to_16k_mono(await request.body()))
+        result = await asyncio.to_thread(p.voice.enrol, samples, VOICE["enrol_min_secs"])
+    except (ValueError, RuntimeError, sf.LibsndfileError) as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return result
+
+
+@app.delete("/api/voice/enrol")
+async def unenrol(user: str | None = None):
+    profile_for(user).voice.forget()
+    return {"enrolled": False}
+
+
+@app.websocket("/ws")
+async def ws(websocket: WebSocket, user: str | None = None):
+    await websocket.accept()
+    if missing_keys():
+        # Round 2 rule: start without keys and say so, never crash.
+        logger.warning(f"key not set: {', '.join(missing_keys())}; not starting a conversation")
+        await websocket.close(code=4001, reason="key not set")
+        return
+    p = profile_for(user)
+    if p.live:  # one live Dost per profile: a new connection ends the old one
+        old_ws, old_task = p.live
+        logger.info(f"{p.name}: a new connection replaces the old one")
+        try:
+            await old_ws.close(code=4002, reason="replaced")
+        except RuntimeError:
+            pass  # already closed
+        await old_task.cancel()
+    transport = FastAPIWebsocketTransport(
+        websocket=websocket,
+        params=FastAPIWebsocketParams(
+            audio_in_enabled=True,
+            audio_out_enabled=True,
+            add_wav_header=False,
+            serializer=ProtobufFrameSerializer(),
+        ),
+    )
+    await run_bot(transport, websocket, p)
+
+
+async def run_bot(transport, websocket: WebSocket, p: Profile):
     cfg = p.config
     st, user = cfg.settings, cfg.profile["user"]
-    auto = user["language"] == "auto"
-    # "auto": Sarvam detects the language (and mixed speech), the voice follows it.
-    language = None if auto else Language(user["language"])
+    # Decision 2: the language is chosen at setup and fixed; nothing is detected.
+    language = Language(user["language"])
     stt = SarvamSTTService(
         api_key=os.environ["SARVAM_API_KEY"],
-        mode="codemix" if auto else None,
+        mode=st["stt"].get("mode"),
         settings=SarvamSTTService.Settings(model=st["stt"]["model"], language=language),
     )
     llm = AnthropicLLMService(
@@ -137,7 +222,7 @@ async def run_bot(transport, p: Profile):
             model=st["tts"]["model"],
             voice=st["tts"]["voice"],
             pace=st["tts"]["pace"],
-            language=language or Language("en-IN"),
+            language=language,
         ),
     )
     # Fixes register slips before the voice AND before Claude's memory.
@@ -148,7 +233,8 @@ async def run_bot(transport, p: Profile):
     if p.has_classes:
         tools += classes.make_tools(p.class_gate, p.notes, tz)
     context = LLMContext(tools=tools)
-    gate = WakeGate(cfg.profile["dost"]["wake_words"], st["wake"]["sleep_after_secs"])
+    gate = WakeGate(cfg.profile["dost"]["wake_words"], st["wake"]["sleep_after_secs"],
+                    min_chars=st["wake"]["min_chars"])
     p.gate = gate
     aggregators = LLMContextAggregatorPair(
         context,
@@ -158,14 +244,28 @@ async def run_bot(transport, p: Profile):
             vad_analyzer=SileroVADAnalyzer(
                 params=VADParams(start_secs=st["turns"]["speech_start_secs"])
             ),
+            # Speech we drop (asleep, not the owner) leaves a turn with no
+            # transcript. Pipecat's default then speaks a fixed "please repeat"
+            # prompt, which made Dost talk while asleep. Never answer those.
+            empty_user_turn=None,
         ),
     )
+
+    def in_class(text: str) -> bool:
+        # Not the owner's voice while a class is on: the teacher (decision 17).
+        if p.has_classes and p.class_gate.recording:
+            p.notes.add(text, datetime.now(tz), who="teacher")
+            return True
+        return False
+
+    owner = voiceprint.OwnerFilter(p.voice, VOICE["min_secs"], VOICE["preroll_secs"],
+                                   in_conversation=lambda: gate.awake, on_other=in_class)
 
     pipeline = Pipeline(
         [
             transport.input(),
             stt,
-            *([FollowLanguage()] if auto else []),
+            owner,  # answers only its owner's voice (decision 17)
             # In class, save what's taught and stay silent (decision 23).
             *([classes.ClassRecorder(p.class_gate, p.notes, tz)] if p.has_classes else []),
             WakeFilter(gate),  # asleep until they say Dost's name (decision 35)
@@ -191,9 +291,14 @@ async def run_bot(transport, p: Profile):
 
     task = PipelineTask(
         pipeline,
-        params=PipelineParams(enable_metrics=True),
+        params=PipelineParams(
+            enable_metrics=True,
+            audio_in_sample_rate=st["audio"]["in_rate"],
+            audio_out_sample_rate=st["audio"]["out_rate"],
+        ),
         observers=[latency],
     )
+    p.live = (websocket, task)
 
     clock = None
 
@@ -207,26 +312,19 @@ async def run_bot(transport, p: Profile):
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(transport, client):
-        p.class_gate.recording = False  # a dropped connection ends class mode
-        if clock:
-            clock.cancel()
+        logger.info(f"{p.name} disconnected")
         await task.cancel()
 
-    await PipelineRunner(handle_sigint=False).run(task)
-
-
-async def bot(runner_args: RunnerArguments):
-    if missing_keys():
-        # Round 2 rule: start without keys and say so, never crash.
-        logger.warning(f"key not set: {', '.join(missing_keys())}; not starting a conversation")
-        return
-    body = runner_args.body if isinstance(runner_args.body, dict) else {}
-    transport = await create_transport(
-        runner_args,
-        {"webrtc": lambda: TransportParams(audio_in_enabled=True, audio_out_enabled=True)},
-    )
-    await run_bot(transport, profile_for(body.get("user")))
+    try:
+        await PipelineRunner(handle_sigint=False).run(task)
+    finally:
+        if clock:
+            clock.cancel()
+        if p.live and p.live[1] is task:  # not if a newer connection took over
+            p.live, p.gate = None, None
+            p.class_gate.recording = False  # a dropped connection ends class mode
 
 
 if __name__ == "__main__":
-    main()
+    server = SETTINGS["server"]
+    uvicorn.run(app, host=server["host"], port=int(os.environ.get("PORT") or server["port"]))

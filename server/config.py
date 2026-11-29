@@ -85,7 +85,10 @@ def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None 
     settings = _toml(settings_path)
     for key in ["llm.model", "llm.thinking", "stt.model", "tts.model", "tts.voice",
                 "tts.pace", "turns.speech_start_secs", "files.shared_prompt", "profiles.default",
-                "reminders.store", "reminders.check_every_secs", "wake.sleep_after_secs"]:
+                "reminders.store", "reminders.check_every_secs", "wake.sleep_after_secs",
+                "wake.min_chars", "audio.in_rate", "audio.out_rate", "server.host", "server.port",
+                "voice.model", "voice.store", "voice.threshold", "voice.min_secs",
+                "voice.preroll_secs", "voice.enrol_min_secs"]:
         _need(settings, key, settings_path)
 
     base = settings_path.parent
@@ -97,8 +100,11 @@ def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None 
     for key in ["user.language", "user.timezone", "dost.name", "dost.wake_words", "files.prompt"]:
         _need(profile, key, profile_path)
 
-    # A profile may override the voice (e.g. a voice that speaks every language).
-    settings = {**settings, "tts": {**settings["tts"], **profile.get("tts", {})}}
+    # A profile may override speech-to-text or the voice (e.g. mixed-speech mode).
+    settings = {**settings, "tts": {**settings["tts"], **profile.get("tts", {})},
+                "stt": {**settings["stt"], **profile.get("stt", {})},
+                "voice": {**settings["voice"],
+                          "store": settings["voice"]["store"].format(profile=name)}}
     settings["reminders"] = {**settings["reminders"],
                              "store": settings["reminders"]["store"].format(profile=name)}
     if profile.get("features", {}).get("class_notes"):

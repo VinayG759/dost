@@ -17,3 +17,6 @@ private/
 # server python environment
 server/.venv/
 __pycache__/
+
+# owner-voice model, downloaded by server/fetch_model.py
+server/models/

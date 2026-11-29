@@ -32,8 +32,10 @@ def _words(text: str) -> list[str]:
 
 
 class WakeGate:
-    def __init__(self, wake_words: list[str], sleep_after_secs: float, now=time.monotonic):
+    def __init__(self, wake_words: list[str], sleep_after_secs: float, min_chars: int = 1,
+                 now=time.monotonic):
         self.wake_words = {w.lower() for w in wake_words}
+        self.min_chars = min_chars
         self.sleep_after = sleep_after_secs
         self.now = now
         self.awake = False
@@ -48,6 +50,9 @@ class WakeGate:
 
     def hear(self, text: str) -> bool:
         """True if this sentence should go to Claude."""
+        if len("".join(_words(text))) < self.min_chars:
+            logger.info(f"WAKE ignored (too short, likely noise): {text}")
+            return False
         if self.awake and self.now() - self.last > self.sleep_after:
             self.awake = False
             logger.info("WAKE asleep (quiet)")
@@ -71,6 +76,7 @@ class WakeFilter(FrameProcessor):
         if isinstance(frame, InterimTranscriptionFrame) and not self.gate.awake:
             return  # partial words while asleep; the final one decides
         if isinstance(frame, TranscriptionFrame) and not self.gate.hear(frame.text):
-            logger.info(f"WAKE ignored (asleep): {frame.text}")
+            if self.gate.awake is False:
+                logger.info(f"WAKE ignored (asleep): {frame.text}")
             return
         await self.push_frame(frame, direction)
