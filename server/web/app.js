@@ -288,7 +288,23 @@ function fmt(iso, timeOnly = false) {
 }
 function err(msg) { const e = document.getElementById("err"); if (e) e.textContent = msg; }
 function signOut() { stopLive(); api("/api/logout", { method: "POST" }).catch(() => {}); token = null; me = null; store.del("token"); go("signin"); }
-async function loadMe() { me = token ? await api("/api/me") : null; return me; }
+async function loadMe() { me = token ? await api("/api/me") : null; scheduleNotifications().catch(() => {}); return me; }
+
+// Reminders as phone notifications, so they arrive even when the app isn't on screen.
+async function scheduleNotifications() {
+  const LN = plugin("LocalNotifications");
+  if (!LN || !me || me.role !== "person" || !me.people[0]) return;
+  const pid = me.people[0].id;
+  const r = await api(`/api/people/${encodeURIComponent(pid)}/reminders`);
+  const pending = await LN.getPending();
+  if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+  const now = Date.now();
+  const list = r.upcoming.filter((u) => new Date(u.due).getTime() > now).slice(0, 50).map((u) => ({
+    id: Number(u.id), title: me.people[0].dost_name, body: u.what,
+    schedule: u.repeat === "daily" ? { on: { hour: new Date(u.due).getHours(), minute: new Date(u.due).getMinutes() }, allowWhileIdle: true } : { at: new Date(u.due), allowWhileIdle: true },
+  }));
+  if (list.length) await LN.schedule({ notifications: list });
+}
 function saveDraft() { store.set("draft", draft); }
 
 // ---- router ----
