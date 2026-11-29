@@ -71,7 +71,7 @@ def frames_for(samples: np.ndarray, text: str):
     chunks = [pcm[i:i + 640] for i in range(0, len(pcm), 640)]  # 20 ms
     audio = [InputAudioRawFrame(audio=c, sample_rate=16000, num_channels=1) for c in chunks]
     return [VADUserStartedSpeakingFrame(), *audio, VADUserStoppedSpeakingFrame(),
-            TranscriptionFrame(text=text, user_id="", timestamp=""), SleepFrame(sleep=0.3)]
+            TranscriptionFrame(text=text, user_id="", timestamp=""), SleepFrame(sleep=1.0)]
 
 
 def owner_filter(tmp_path, embedder, enrol_with=None, on_other=None, awake=lambda: True):

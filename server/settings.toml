@@ -25,6 +25,9 @@ speech_start_secs = 0.35
 [files]
 # Paths are relative to this file. Rules every user shares (reminders, safety).
 shared_prompt = "prompts/shared.md"
+# How Dost speaks: length, one question, never naming tools. Part of every
+# prompt (inside shared) and of the setup prompt.
+speech_prompt = "prompts/speech.md"
 
 [profiles]
 # Who Dost talks to: one profile file per kind of user. The page picks one
@@ -33,6 +36,14 @@ default = "ajji"
 ajji = "profile.toml"
 blind = "profile-blind.toml"
 student = "profile-student.toml"
+# Setup by voice (/ws?setup=1), not a user: see [setup].
+setup = "profile-setup.toml"
+
+[setup]
+# Decision 40. The profile used before there is an account.
+profile = "setup"
+# The password the server makes: this many digits, read out one by one.
+password_digits = 8
 
 [kinds]
 # Accounts (decision 37): the base profile for each kind of person.

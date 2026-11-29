@@ -45,6 +45,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
+from pipecat.frames.frames import LLMMessagesAppendFrame, STTUpdateSettingsFrame, TTSUpdateSettingsFrame
 from pipecat.processors.aggregators.llm_text_processor import LLMTextProcessor
 from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 from pipecat.serializers.protobuf import ProtobufFrameSerializer
@@ -59,6 +60,7 @@ import accounts_api
 import classes
 import config
 import family
+import voice_setup
 import seed_accounts
 from accounts import AccountError, Accounts
 import voiceprint
@@ -144,7 +146,7 @@ def profile_for(key: str | None) -> Profile:
     student); anything else means the default."""
     people = ACCOUNTS.data["people"]
     key = key or DEFAULT
-    if key not in people and key not in config.profile_names():
+    if key not in people and (key not in config.profile_names() or key == SETTINGS["setup"]["profile"]):
         key = DEFAULT
     person = people.get(key)
     base = SETTINGS["kinds"][person["kind"]] if person else key
@@ -233,12 +235,24 @@ async def unenrol(user: str | None = None, authorization: str | None = Header(No
 
 
 @app.websocket("/ws")
-async def ws(websocket: WebSocket, user: str | None = None):
+async def ws(websocket: WebSocket, user: str | None = None, setup: str | None = None):
     await websocket.accept()
     if missing_keys():
         # Round 2 rule: start without keys and say so, never crash.
         logger.warning(f"key not set: {', '.join(missing_keys())}; not starting a conversation")
         await websocket.close(code=4001, reason="key not set")
+        return
+    transport = FastAPIWebsocketTransport(
+        websocket=websocket,
+        params=FastAPIWebsocketParams(
+            audio_in_enabled=True,
+            audio_out_enabled=True,
+            add_wav_header=False,
+            serializer=ProtobufFrameSerializer(),
+        ),
+    )
+    if setup:
+        await run_setup(transport)
         return
     p = profile_for(user)
     if p.live:  # one live Dost per profile: a new connection ends the old one
@@ -249,37 +263,31 @@ async def ws(websocket: WebSocket, user: str | None = None):
         except RuntimeError:
             pass  # already closed
         await old_task.cancel()
-    transport = FastAPIWebsocketTransport(
-        websocket=websocket,
-        params=FastAPIWebsocketParams(
-            audio_in_enabled=True,
-            audio_out_enabled=True,
-            add_wav_header=False,
-            serializer=ProtobufFrameSerializer(),
-        ),
-    )
     await run_bot(transport, websocket, p)
 
 
-async def run_bot(transport, websocket: WebSocket, p: Profile):
-    cfg = p.config
-    st, user = cfg.settings, cfg.profile["user"]
-    # Decision 2: the language is chosen at setup and fixed; nothing is detected.
-    language = Language(user["language"])
-    stt = SarvamSTTService(
+def speech_in(st: dict, language: Language | None, mode: str | None) -> SarvamSTTService:
+    """language None: Sarvam detects it (only during setup, decision 40)."""
+    return SarvamSTTService(
         api_key=os.environ["SARVAM_API_KEY"],
-        mode=st["stt"].get("mode"),
+        mode=mode,
         settings=SarvamSTTService.Settings(model=st["stt"]["model"], language=language),
     )
-    llm = AnthropicLLMService(
+
+
+def claude(st: dict, system_prompt: str) -> AnthropicLLMService:
+    return AnthropicLLMService(
         api_key=os.environ["ANTHROPIC_API_KEY"],
         settings=AnthropicLLMService.Settings(
             model=st["llm"]["model"],
             thinking=AnthropicLLMService.ThinkingConfig(type=st["llm"]["thinking"]),
-            system_instruction=cfg.system_prompt,
+            system_instruction=system_prompt,
         ),
     )
-    tts = SarvamTTSService(
+
+
+def voice_out(st: dict, language: Language) -> SarvamTTSService:
+    return SarvamTTSService(
         api_key=os.environ["SARVAM_API_KEY"],
         settings=SarvamTTSService.Settings(
             model=st["tts"]["model"],
@@ -288,6 +296,56 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
             language=language,
         ),
     )
+
+
+def turns(st: dict, context: LLMContext) -> LLMContextAggregatorPair:
+    return LLMContextAggregatorPair(
+        context,
+        user_params=LLMUserAggregatorParams(
+            # A quick "haa" / "hmm" while Dost talks stays under speech_start_secs
+            # and doesn't interrupt. "Is she finished?" is Smart Turn v3 (default).
+            vad_analyzer=SileroVADAnalyzer(
+                params=VADParams(start_secs=st["turns"]["speech_start_secs"])
+            ),
+            # Speech we drop (asleep, not the owner) leaves a turn with no
+            # transcript. Pipecat's default then speaks a fixed "please repeat"
+            # prompt, which made Dost talk while asleep. Never answer those.
+            empty_user_turn=None,
+        ),
+    )
+
+
+def pipeline_task(st: dict, pipeline: Pipeline) -> PipelineTask:
+    latency = UserBotLatencyObserver()
+
+    @latency.event_handler("on_latency_measured")
+    async def on_latency(observer, seconds):
+        logger.info(f"LATENCY her last word -> Dost's first sound: {seconds * 1000:.0f} ms")
+
+    @latency.event_handler("on_latency_breakdown")
+    async def on_breakdown(observer, breakdown):
+        for line in breakdown.turn_contribution_lines():
+            logger.info(f"LATENCY   {line}")
+
+    return PipelineTask(
+        pipeline,
+        params=PipelineParams(
+            enable_metrics=True,
+            audio_in_sample_rate=st["audio"]["in_rate"],
+            audio_out_sample_rate=st["audio"]["out_rate"],
+        ),
+        observers=[latency],
+    )
+
+
+async def run_bot(transport, websocket: WebSocket, p: Profile):
+    cfg = p.config
+    st, user = cfg.settings, cfg.profile["user"]
+    # Decision 2: the language is chosen at setup and fixed; nothing is detected.
+    language = Language(user["language"])
+    stt = speech_in(st, language, st["stt"].get("mode"))
+    llm = claude(st, cfg.system_prompt)
+    tts = voice_out(st, language)
     # Fixes register slips before the voice AND before Claude's memory.
     register = LLMTextProcessor(text_transforms=[("*", Register(cfg.autofix).transform)])
 
@@ -308,20 +366,7 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
     gate = WakeGate(cfg.profile["dost"]["wake_words"], st["wake"]["sleep_after_secs"],
                     min_chars=st["wake"]["min_chars"])
     p.gate = gate
-    aggregators = LLMContextAggregatorPair(
-        context,
-        user_params=LLMUserAggregatorParams(
-            # A quick "haa" / "hmm" while Dost talks stays under speech_start_secs
-            # and doesn't interrupt. "Is she finished?" is Smart Turn v3 (default).
-            vad_analyzer=SileroVADAnalyzer(
-                params=VADParams(start_secs=st["turns"]["speech_start_secs"])
-            ),
-            # Speech we drop (asleep, not the owner) leaves a turn with no
-            # transcript. Pipecat's default then speaks a fixed "please repeat"
-            # prompt, which made Dost talk while asleep. Never answer those.
-            empty_user_turn=None,
-        ),
-    )
+    aggregators = turns(st, context)
 
     def talked():
         if p.person:  # the guardian sees when they last talked (decision 37)
@@ -353,27 +398,7 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
             aggregators.assistant(),  # stores only what was actually played
         ]
     )
-
-    latency = UserBotLatencyObserver()
-
-    @latency.event_handler("on_latency_measured")
-    async def on_latency(observer, seconds):
-        logger.info(f"LATENCY her last word -> Dost's first sound: {seconds * 1000:.0f} ms")
-
-    @latency.event_handler("on_latency_breakdown")
-    async def on_breakdown(observer, breakdown):
-        for line in breakdown.turn_contribution_lines():
-            logger.info(f"LATENCY   {line}")
-
-    task = PipelineTask(
-        pipeline,
-        params=PipelineParams(
-            enable_metrics=True,
-            audio_in_sample_rate=st["audio"]["in_rate"],
-            audio_out_sample_rate=st["audio"]["out_rate"],
-        ),
-        observers=[latency],
-    )
+    task = pipeline_task(st, pipeline)
     p.live = (websocket, task)
 
     clock = None
@@ -400,6 +425,72 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
         if p.live and p.live[1] is task:  # not if a newer connection took over
             p.live, p.gate = None, None
             p.class_gate.recording = False  # a dropped connection ends class mode
+
+
+async def run_setup(transport):
+    """Setup by voice (decision 40): no account yet, so no voiceprint filter
+    and no wake name; everything is answered."""
+    cfg = config.load(profile_name=SETTINGS["setup"]["profile"])
+    st = cfg.settings
+    state = voice_setup.SetupState()
+    stt = speech_in(st, None, None)  # detects the language until one is chosen
+    tts = voice_out(st, Language(cfg.profile["user"]["language"]))
+    task = None
+
+    async def notify(data: dict):
+        if task:
+            await task.queue_frames([RTVIServerMessageFrame(data=data)])
+
+    async def fix_language(code: str):
+        language = Language(code)
+        mode = config.load(profile_name=SETTINGS["kinds"]["blind"]).settings["stt"].get("mode")
+        await task.queue_frames([
+            STTUpdateSettingsFrame(delta=SarvamSTTService.Settings(language=language, mode=mode)),
+            TTSUpdateSettingsFrame(delta=SarvamTTSService.Settings(language=language)),
+        ])
+
+    def enrol_voice(pid: str) -> bool:
+        if EMBEDDER is None or state.speech_secs() < VOICE["enrol_min_secs"]:
+            return False
+        profile_for(pid).voice.enrol(state.all_speech(), VOICE["enrol_min_secs"])
+        return True
+
+    async def heard_more():
+        # After the account exists, learn the voice as soon as there's enough speech.
+        if state.person and not state.voice_learnt and enrol_voice(state.person["id"]):
+            state.voice_learnt = True
+            await task.queue_frames([LLMMessagesAppendFrame(
+                messages=[{"role": "user", "content": "SETUP voice learnt"}], run_llm=False)])
+
+    tools = voice_setup.make_tools(state, ACCOUNTS, SETTINGS["languages"], fix_language,
+                                   enrol_voice, notify, SETTINGS["setup"]["password_digits"])
+    aggregators = turns(st, LLMContext(tools=tools))
+    pipeline = Pipeline(
+        [
+            transport.input(),
+            stt,
+            voice_setup.SetupListener(state, on_speech=heard_more),
+            aggregators.user(),
+            claude(st, cfg.system_prompt),
+            tts,
+            transport.output(),
+            aggregators.assistant(),
+        ]
+    )
+    task = pipeline_task(st, pipeline)
+
+    @transport.event_handler("on_client_connected")
+    async def on_connected(transport, client):
+        logger.info("setup connected")
+        await task.queue_frames([LLMMessagesAppendFrame(
+            messages=[{"role": "user", "content": "SETUP the call has started"}], run_llm=True)])
+
+    @transport.event_handler("on_client_disconnected")
+    async def on_disconnected(transport, client):
+        logger.info(f"setup disconnected (account: {state.person['id'] if state.person else 'none'})")
+        await task.cancel()
+
+    await PipelineRunner(handle_sigint=False).run(task)
 
 
 # The app's pages (server/web), last, so /api/* and /ws win.
