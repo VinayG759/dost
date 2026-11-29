@@ -48,7 +48,7 @@ def test_ajji_keeps_plain_transcription():
 def test_prompts_cap_replies_and_hide_tools(name):
     prompt = config.load(profile_name=name).system_prompt
     assert "At most two sentences in total" in prompt
-    assert "Never say a tool's name" in prompt
+    assert "never say a tool's name" in prompt
 
 
 def test_noise_of_one_letter_is_ignored_but_short_answers_are_not():
