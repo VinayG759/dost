@@ -17,3 +17,6 @@ private/
 # server python environment
 server/.venv/
 __pycache__/
+
+# client build tools
+client/node_modules/

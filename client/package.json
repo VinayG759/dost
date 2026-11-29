@@ -1,0 +1,15 @@
+{
+  "name": "dost-client",
+  "private": true,
+  "description": "Dost's voice client, shared by the web page and the Android app",
+  "scripts": {
+    "build": "esbuild src/voice.js --bundle --format=esm --minify --outfile=../server/web/dost-voice.js"
+  },
+  "dependencies": {
+    "@pipecat-ai/client-js": "1.17.0",
+    "@pipecat-ai/websocket-transport": "1.8.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}
