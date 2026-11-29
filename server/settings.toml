@@ -53,6 +53,8 @@ setup = "profile-setup.toml"
 profile = "setup"
 # The password the server makes: this many digits, read out one by one.
 password_digits = 8
+# Signing in by voice: wrong tries allowed in one conversation.
+signin_tries = 5
 
 [kinds]
 # Accounts (decision 37): the base profile for each kind of person.

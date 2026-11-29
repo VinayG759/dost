@@ -9,6 +9,10 @@
    username and a password the server makes (new_password); finish_setup
    creates the account and signs in.
 
+Someone who already has an account says so instead, and signs in by voice:
+they spell their username and say their password (sign_in). The sign-in
+screen can also start this conversation straight in sign-in mode.
+
 The voiceprint (decision 17) comes from their own speech in this
 conversation, so a blind user never has to read fixed sentences.
 
@@ -16,6 +20,7 @@ Every line is Claude's own (decision 4c); this file only holds the steps.
 """
 
 import secrets
+import unicodedata
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -44,6 +49,7 @@ class SetupState:
     mode: str | None = None       # "voice" | "screen"; blind users are always "voice"
     person: dict | None = None    # once finish_setup has made the account
     voice_learnt: bool = False
+    signin_tries: int = 0
     speech: list = field(default_factory=list)  # their speech so far, 16 kHz float
 
     def speech_secs(self) -> float:
@@ -90,8 +96,15 @@ def new_password(digits: int = 8) -> str:
     return "".join(str(secrets.randbelow(10)) for _ in range(digits))
 
 
+def spoken_digits(text: str) -> str:
+    """A password said aloud may come back from speech-to-text in any script's
+    digits (೪, ४) or with spaces; passwords are kept in ASCII digits."""
+    return "".join(str(unicodedata.digit(c)) if c.isdigit() else c for c in text if not c.isspace())
+
+
 def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_language,
-               enrol_voice, notify, password_digits: int = 8, style_for=lambda code: None) -> list:
+               enrol_voice, notify, password_digits: int = 8, style_for=lambda code: None,
+               signin_tries: int = 5) -> list:
     """fix_language(code): sets speech-to-text and the voice to that language.
     enrol_voice(person_id) -> bool: learns their voice from the setup speech.
     style_for(code) -> str | None: how people really speak that language, from
@@ -202,4 +215,31 @@ def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_langu
         logger.info(f"SETUP finish_setup -> {result}")
         await params.result_callback(result)
 
-    return [set_language, set_kind, choose_mode, make_password, finish_setup]
+    async def sign_in(params: FunctionCallParams, username: str, password: str):
+        """Sign in someone who already has an account, once they've spelled their username and said their password.
+
+        Args:
+            username: Their username, in lowercase English letters and digits, as they spelled it.
+            password: Their password exactly as they said it, digits as digits.
+        """
+        user = "".join(username.split()).lower()
+        if state.signin_tries >= signin_tries:
+            result = {"error": "too many tries; ask them to get help from family to sign in on the screen"}
+        else:
+            state.signin_tries += 1
+            try:
+                if accounts.data["logins"].get(user, {}).get("role") == "guardian":
+                    raise AccountError("that is a family member's login; ask for their own")
+                token = accounts.sign_in(user, spoken_digits(password))
+                me = accounts.who(token)
+                person = accounts.person(me["people"][0])
+            except AccountError as e:
+                result = {"error": str(e), "tries_left": signin_tries - state.signin_tries}
+            else:
+                await notify({"type": "setup", "step": "signed_in", "token": token, "person": person})
+                result = {"signed_in": True, "name": person["name"], "dost_name": person["dost_name"],
+                          "next": "say in a few words that they're signed in; nothing more"}
+        logger.info(f"SETUP sign_in({user!r}) -> {result}")  # never the password
+        await params.result_callback(result)
+
+    return [set_language, set_kind, choose_mode, make_password, finish_setup, sign_in]

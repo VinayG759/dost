@@ -133,3 +133,33 @@ def test_a_bad_phone_or_order_is_refused(setup):
     setup.run("set_kind", kind="blind")
     assert "error" in finish(setup, family=[{"name": "A", "relation": "b", "phone": "call me"}])
     assert "error" in finish(setup, username="रवि")
+
+
+def test_signing_in_by_voice_with_spoken_digits(setup):
+    setup.acc.add_login("gangamma", "40712385", role="person", people=["ajji"])
+    # speech-to-text may give Kannada digits and spaces; the username spelled with spaces
+    r = setup.run("sign_in", username="ganga mma", password="೪೦೭ ೧೨ ೩೮೫")
+    assert r["signed_in"] and r["name"] == "G"
+    done = setup.told[-1]
+    assert done["step"] == "signed_in" and done["person"]["id"] == "ajji"
+    assert setup.acc.who(done["token"])["people"] == ["ajji"]
+
+
+def test_wrong_password_by_voice_says_tries_left_then_stops(setup):
+    setup.acc.add_login("gangamma", "40712385", role="person", people=["ajji"])
+    r = setup.run("sign_in", username="gangamma", password="11111111")
+    assert "wrong" in r["error"] and r["tries_left"] == 4
+    for _ in range(4):
+        setup.run("sign_in", username="gangamma", password="11111111")
+    # even the right password is refused after five wrong tries in one conversation
+    assert "too many" in setup.run("sign_in", username="gangamma", password="40712385")["error"]
+    assert not any(t["step"] == "signed_in" for t in setup.told)
+
+
+def test_a_guardian_login_cannot_sign_in_by_voice(setup):
+    r = setup.run("sign_in", username="vinay", password="guardianpw")
+    assert "family member" in r["error"] and not setup.told
+
+
+def test_spoken_digits_in_any_script():
+    assert voice_setup.spoken_digits("४० ७1 ೨") == "40712"

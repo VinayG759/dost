@@ -272,7 +272,7 @@ async def unenrol(user: str | None = None, authorization: str | None = Header(No
 
 @app.websocket("/ws")
 async def ws(websocket: WebSocket, user: str | None = None, token: str | None = None,
-             setup: str | None = None):
+             setup: str | None = None, signin: str | None = None, lang: str | None = None):
     await websocket.accept()
     if missing_keys():
         # Round 2 rule: start without keys and say so, never crash.
@@ -289,7 +289,9 @@ async def ws(websocket: WebSocket, user: str | None = None, token: str | None = 
         ),
     )
     if setup:
-        await run_setup(transport)  # no account yet, so no token
+        # no account yet (or signing in by voice), so no token
+        await run_setup(transport, signin=bool(signin),
+                        language=lang if lang in SETTINGS["languages"] else None)
         return
     try:  # only a login that looks after this person reaches their Dost
         ACCOUNTS.check_access(ACCOUNTS.who(token or ""), user or "")
@@ -492,9 +494,10 @@ def spoken_style(code: str) -> str | None:
     return "\n\n".join(f"## {name}\n{sections[name]}" for name in g["sections"])
 
 
-async def run_setup(transport):
+async def run_setup(transport, signin: bool = False, language: str | None = None):
     """Setup by voice (decision 40): no account yet, so no voiceprint filter
-    and no wake name; everything is answered."""
+    and no wake name; everything is answered. signin: they already have an
+    account and came from the sign-in screen; language: the one this phone uses."""
     cfg = config.load(profile_name=SETTINGS["setup"]["profile"])
     st = cfg.settings
     state = voice_setup.SetupState()
@@ -532,7 +535,7 @@ async def run_setup(transport):
 
     tools = voice_setup.make_tools(state, ACCOUNTS, SETTINGS["languages"], fix_language,
                                    enrol_voice, notify, SETTINGS["setup"]["password_digits"],
-                                   style_for=spoken_style)
+                                   style_for=spoken_style, signin_tries=SETTINGS["setup"]["signin_tries"])
     aggregators = turns(st, LLMContext(tools=tools))
     pipeline = Pipeline(
         [
@@ -550,9 +553,14 @@ async def run_setup(transport):
 
     @transport.event_handler("on_client_connected")
     async def on_connected(transport, client):
-        logger.info("setup connected")
+        logger.info(f"setup connected{' (sign in)' if signin else ''}")
+        start = "SETUP the call has started"
+        if signin:
+            start += ". They already have an account and want to sign in"
+            if language:
+                start += f"; their language is {SETTINGS['languages'][language]} ({language})"
         await task.queue_frames([LLMMessagesAppendFrame(
-            messages=[{"role": "user", "content": "SETUP the call has started"}], run_llm=True)])
+            messages=[{"role": "user", "content": start}], run_llm=True)])
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(transport, client):
