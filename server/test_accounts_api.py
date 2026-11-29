@@ -68,3 +68,10 @@ def test_bad_setup_is_400(client):
     r = client.post("/api/setup", json={"kind": "older", "language": "kn-IN", "name": "", "dost_name": "D",
                                         "family": [], "username": "x", "password": "longenough"})
     assert r.status_code == 400
+
+
+def test_setup_cannot_take_over_the_guardian_login(client):
+    r = client.post("/api/setup", json={"kind": "older", "language": "kn-IN", "name": "X", "dost_name": "Dost",
+                                        "family": [], "username": "vinay", "password": "attacker-pass"})
+    assert r.status_code == 400
+    assert client.post("/api/login", json={"username": "vinay", "password": "guardian-pass"}).status_code == 200

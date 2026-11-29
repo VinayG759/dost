@@ -33,6 +33,7 @@ class Setup(BaseModel):
     language: str
     name: str
     dost_name: str
+    call_them: str | None = None
     family: list[FamilyMember] = []
     username: str
     password: str
@@ -42,6 +43,7 @@ class Changes(BaseModel):
     language: str | None = None
     name: str | None = None
     dost_name: str | None = None
+    call_them: str | None = None
     family: list[FamilyMember] | None = None
 
 
@@ -102,7 +104,7 @@ def router(accounts: Accounts, reminders_for) -> APIRouter:
     def setup(body: Setup):
         try:
             p = accounts.create_person(kind=body.kind, language=body.language, name=body.name,
-                                       dost_name=body.dost_name,
+                                       dost_name=body.dost_name, call_them=body.call_them,
                                        family=[f.model_dump() for f in body.family])
             try:
                 accounts.add_login(body.username, body.password, role="person", people=[p["id"]])

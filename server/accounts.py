@@ -46,7 +46,7 @@ class Accounts:
         tmp.replace(self.path)
 
     # --- people -------------------------------------------------------------
-    def create_person(self, *, kind, language, name, dost_name, family, person_id=None) -> dict:
+    def create_person(self, *, kind, language, name, dost_name, family, person_id=None, call_them=None) -> dict:
         if kind not in KINDS:
             raise AccountError(f"kind must be one of {KINDS}")
         if not name.strip() or not dost_name.strip() or not language.strip():
@@ -61,7 +61,7 @@ class Accounts:
             raise AccountError(f"{pid} already exists")
         person = {"id": pid, "kind": kind, "language": language, "name": name.strip(),
                   "dost_name": dost_name.strip(), "wake_words": self._wake_words(dost_name),
-                  "family": family, "created": int(time.time())}
+                  "call_them": (call_them or name).strip(), "family": family, "created": int(time.time())}
         self.data["people"][pid] = person
         self._save()
         return person
@@ -79,7 +79,7 @@ class Accounts:
 
     def update_person(self, pid: str, changes: dict) -> dict:
         p = self.person(pid)
-        allowed = {"language", "name", "dost_name", "family"}
+        allowed = {"language", "name", "dost_name", "family", "call_them"}
         bad = set(changes) - allowed
         if bad:
             raise AccountError(f"can't change {sorted(bad)}")
@@ -88,7 +88,8 @@ class Accounts:
         self.data["people"].pop(pid)
         try:
             new = self.create_person(kind=merged["kind"], language=merged["language"], name=merged["name"],
-                                     dost_name=merged["dost_name"], family=merged["family"], person_id=pid)
+                                     dost_name=merged["dost_name"], family=merged["family"], person_id=pid,
+                                     call_them=merged.get("call_them"))
         except AccountError:
             self.data["people"][pid] = p
             raise
@@ -117,6 +118,8 @@ class Accounts:
             raise AccountError(f"role must be one of {ROLES}")
         if len(password) < 8:
             raise AccountError("password needs at least 8 characters")
+        if username.strip().lower() in self.data["logins"]:
+            raise AccountError("that username is taken; pick another")
         for pid in people:
             self.person(pid)
         salt = secrets.token_bytes(16)

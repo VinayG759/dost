@@ -111,7 +111,7 @@ function stopLive() { if (live) { live.stop(); live = null; } }
 async function talk({ user, setup = false, onUser, onDost, onMessage, onState }) {
   stopLive();
   try {
-    live = await startDost({ user, setup, onUser, onDost, onState, onMessage: (m) => { handleMessage(m); onMessage && onMessage(m); } });
+    live = await startDost({ user, token, setup, onUser, onDost, onState, onMessage: (m) => { handleMessage(m); onMessage && onMessage(m); } });
   } catch (e) { onState && onState("error", e); }
 }
 function handleMessage(m) {
