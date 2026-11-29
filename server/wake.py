@@ -65,9 +65,11 @@ class WakeGate:
 
 
 class WakeFilter(FrameProcessor):
-    def __init__(self, gate: WakeGate, **kwargs):
+    """on_heard(): called for each sentence that goes on to Claude."""
+
+    def __init__(self, gate: WakeGate, on_heard=None, **kwargs):
         super().__init__(**kwargs)
-        self.gate = gate
+        self.gate, self.on_heard = gate, on_heard
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -79,4 +81,6 @@ class WakeFilter(FrameProcessor):
             if self.gate.awake is False:
                 logger.info(f"WAKE ignored (asleep): {frame.text}")
             return
+        if isinstance(frame, TranscriptionFrame) and self.on_heard:
+            self.on_heard()
         await self.push_frame(frame, direction)

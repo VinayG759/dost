@@ -78,10 +78,21 @@ def server(tmp_path, monkeypatch):
     for k in ["SARVAM_API_KEY", "ANTHROPIC_API_KEY"]:
         monkeypatch.delenv(k, raising=False)
     import bot
-    for p in bot.PROFILES.values():
-        monkeypatch.setattr(p.voice, "path", tmp_path / f"voiceprint-{p.name}.json")
-        monkeypatch.setattr(p.voice, "print", None)
-    return bot, TestClient(bot.app)
+    from accounts import Accounts
+    acc = Accounts(tmp_path / "accounts.json")
+    acc.create_person(kind="blind", language="hi-IN", name="Ravi", dost_name="Mitra",
+                      family=[{"name": "Asha", "relation": "sister", "phone": "+91 98450 00000"}],
+                      person_id="blind")
+    acc.create_person(kind="older", language="kn-IN", name="Gangamma", dost_name="Dost",
+                      family=[], person_id="ajji")
+    acc.add_login("ravi", "password1", role="person", people=["blind"])
+    acc.add_login("ajji", "password2", role="person", people=["ajji"])
+    monkeypatch.setattr(bot, "ACCOUNTS", acc)
+    monkeypatch.setattr(bot, "DATA", tmp_path / "server")
+    monkeypatch.setattr(bot, "PROFILES", {})
+    tokens = {u: {"Authorization": f"Bearer {acc.sign_in(u, pw)}"}
+              for u, pw in [("ravi", "password1"), ("ajji", "password2")]}
+    return bot, TestClient(bot.app), tokens
 
 
 def wav(name: str, rate: int = 16000) -> bytes:
@@ -95,11 +106,57 @@ def wav(name: str, rate: int = 16000) -> bytes:
 
 
 def test_without_keys_the_websocket_closes_cleanly(server):
-    _, client = server
+    _, client, _ = server
     with client.websocket_connect("/ws?user=blind") as ws:
         with pytest.raises(WebSocketDisconnect) as e:
             ws.receive_bytes()
     assert e.value.code == 4001
+
+
+def test_a_person_from_accounts_shapes_their_dost(server):
+    bot, _, _ = server
+    p = bot.profile_for("blind")
+    prof = p.config.profile
+    assert prof["dost"]["name"] == "Mitra" and "mitra" in prof["dost"]["wake_words"]
+    assert "दोस्त" not in prof["dost"]["wake_words"]  # they call it Mitra, not Dost
+    assert "Their name: Ravi" in p.config.system_prompt
+    assert "Asha (sister)" in p.config.system_prompt
+    assert "You are Mitra" in p.config.system_prompt
+    assert p.config.settings["tts"]["voice"] == "chaitra_kn_conversation"
+    assert str(p.store.path).endswith("reminders-blind.json")
+
+
+def test_the_default_name_keeps_every_script_spelling(server):
+    bot, _, _ = server
+    words = bot.profile_for("ajji").config.profile["dost"]["wake_words"]
+    assert "dost" in words and "ದೋಸ್ತ್" in words
+    assert 'You call her "Ajji"' in bot.profile_for("ajji").config.system_prompt  # decision 4e
+
+
+def test_files_are_kept_per_person_and_unknown_ids_fall_back(server):
+    bot, _, _ = server
+    new = bot.ACCOUNTS.create_person(kind="student", language="hi-IN", name="Meera",
+                                     dost_name="Dost", family=[])
+    p = bot.profile_for(new["id"])
+    assert p.key == new["id"] and p.has_classes
+    assert str(p.voice.path).endswith(f"voiceprint-{new['id']}.json")
+    assert bot.profile_for("nobody").key == "ajji"
+
+
+def test_a_changed_person_is_picked_up(server):
+    bot, _, _ = server
+    assert bot.profile_for("blind").config.profile["dost"]["name"] == "Mitra"
+    bot.ACCOUNTS.update_person("blind", {"dost_name": "Sakhi"})
+    assert bot.profile_for("blind").config.profile["dost"]["name"] == "Sakhi"
+
+
+def test_last_talked_is_saved_for_the_guardian(tmp_path):
+    from accounts import Accounts
+    acc = Accounts(tmp_path / "a.json")
+    acc.create_person(kind="blind", language="hi-IN", name="R", dost_name="Dost", family=[],
+                      person_id="blind")
+    acc.touch("blind", "09:41")
+    assert Accounts(tmp_path / "a.json").person("blind")["last_talked"] == "09:41"
 
 
 needs_model = pytest.mark.skipif(not (HERE / "models").exists(), reason="run fetch_model.py")
@@ -107,19 +164,37 @@ needs_model = pytest.mark.skipif(not (HERE / "models").exists(), reason="run fet
 
 @needs_model
 def test_voice_learning_endpoint(server):
-    bot, client = server
+    bot, client, tokens = server
+    ravi = {**tokens["ravi"], "Content-Type": "audio/wav"}
     assert client.get("/api/dost/state?user=blind").json()["voice_enrolled"] is False
-    r = client.post("/api/voice/enrol?user=blind", content=wav("chaitra_enrol", 48000),
-                    headers={"Content-Type": "audio/wav"})
+    r = client.post("/api/voice/enrol?user=blind", content=wav("chaitra_enrol", 48000), headers=ravi)
     assert r.status_code == 200 and r.json()["enrolled"] is True
     assert client.get("/api/dost/state?user=blind").json()["voice_enrolled"] is True
     assert client.get("/api/dost/state?user=ajji").json()["voice_enrolled"] is False
-    assert client.delete("/api/voice/enrol?user=blind").json() == {"enrolled": False}
+    assert client.delete("/api/voice/enrol?user=blind", headers=ravi).json() == {"enrolled": False}
     assert client.get("/api/dost/state?user=blind").json()["voice_enrolled"] is False
 
 
 @needs_model
+def test_voice_learning_needs_a_login_for_that_person(server):
+    _, client, tokens = server
+    audio = wav("chaitra_enrol")
+    assert client.post("/api/voice/enrol?user=blind", content=audio).status_code == 401
+    assert client.post("/api/voice/enrol?user=blind", content=audio,
+                       headers=tokens["ajji"]).status_code == 401
+    assert client.delete("/api/voice/enrol?user=blind").status_code == 401
+
+
+@needs_model
 def test_voice_learning_refuses_short_or_broken_audio(server):
-    _, client = server
-    assert client.post("/api/voice/enrol?user=blind", content=wav("chaitra_line1")).status_code == 400
-    assert client.post("/api/voice/enrol?user=blind", content=b"not audio").status_code == 400
+    _, client, tokens = server
+    h = tokens["ravi"]
+    assert client.post("/api/voice/enrol?user=blind", content=wav("chaitra_line1"), headers=h).status_code == 400
+    assert client.post("/api/voice/enrol?user=blind", content=b"not audio", headers=h).status_code == 400
+
+
+def test_the_app_pages_are_served(server):
+    _, client, _ = server
+    assert client.get("/").status_code == 200
+    assert client.get("/app.js").status_code == 200
+    assert client.get("/api/dost/state").json()["user"] == "ajji"

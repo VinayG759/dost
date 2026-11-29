@@ -29,8 +29,9 @@ import numpy as np
 import soundfile as sf
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request, WebSocket
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, Header, Request, WebSocket
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
 from pipecat.audio.vad.silero import SileroVADAnalyzer
@@ -51,9 +52,13 @@ from pipecat.services.sarvam.stt import SarvamSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
 from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPIWebsocketTransport
+from sarvamai import SarvamAI
 
+import accounts_api
 import classes
 import config
+import seed_accounts
+from accounts import AccountError, Accounts
 import voiceprint
 import yaad
 from register import Register
@@ -66,6 +71,8 @@ load_dotenv(os.environ.get("DOST_ENV_FILE") or HERE.parent / ".env")
 KEYS = ["SARVAM_API_KEY", "ANTHROPIC_API_KEY"]
 SETTINGS = config.load().settings
 VOICE = SETTINGS["voice"]
+DATA = HERE  # store paths in settings.toml are relative to this (tests move it)
+ACCOUNTS = Accounts(HERE.parent / "private" / "accounts.json")
 
 
 def _embedder():
@@ -77,34 +84,78 @@ def _embedder():
 
 
 EMBEDDER = _embedder()
+_SPELLINGS: dict[tuple[str, str], list[str]] = {}
+
+
+def spellings(name: str, language: str) -> list[str]:
+    """How speech-to-text may write a custom Dost name ("Mitra" -> "मित्र"),
+    from Sarvam's transliteration. Cached; nothing if it fails."""
+    k = (name.strip().lower(), language)
+    if k not in _SPELLINGS:
+        _SPELLINGS[k] = []
+        if language != "en-IN" and os.environ.get("SARVAM_API_KEY"):
+            try:
+                r = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"]).text.transliterate(
+                    input=name, source_language_code="en-IN", target_language_code=language)
+                _SPELLINGS[k] = [r.transliterated_text.strip().lower()]
+            except Exception as e:  # a missing spelling only means the Latin one is used
+                logger.warning(f"WAKE no {language} spelling for {name!r}: {e}")
+    return _SPELLINGS[k]
 
 
 class Profile:
-    """One kind of user: its config, reminders, voiceprint and live state."""
+    """One user Dost talks to (an accounts person, or a base profile): its
+    config, reminders, voiceprint and live state, all keyed by its id."""
 
-    def __init__(self, name: str):
-        self.name = name
-        self.config = config.load(profile_name=name)  # stops with a clear message if broken
-        self.tz = ZoneInfo(self.config.profile["user"]["timezone"])
+    def __init__(self, key: str, base: str, person: dict | None):
+        self.key, self.base = key, base
+        self.refresh(person)
         settings = self.config.settings
-        self.store = Reminders(HERE / settings["reminders"]["store"], self.tz)
-        self.voice = voiceprint.OwnerVoice(HERE / settings["voice"]["store"], EMBEDDER,
+        self.store = Reminders(DATA / settings["reminders"]["store"], self.tz)
+        self.voice = voiceprint.OwnerVoice(DATA / settings["voice"]["store"], EMBEDDER,
                                            settings["voice"]["threshold"])
         self.gate = None  # set while a conversation is live, for the page
         self.live = None  # (websocket, task) of the one live conversation
         self.has_classes = bool(self.config.profile.get("features", {}).get("class_notes"))
         self.class_gate = classes.ClassGate(self.config.profile["dost"]["wake_words"])
-        self.notes = (classes.ClassNotes(HERE / settings["classes"]["folder"], self.tz,
+        self.notes = (classes.ClassNotes(DATA / settings["classes"]["folder"], self.tz,
                                          settings["classes"]["max_chars"])
                       if self.has_classes else None)
 
+    def refresh(self, person: dict | None):
+        """Re-reads the files and the person (they may have changed in the app)."""
+        self.person = person
+        extra = spellings(person["dost_name"], person["language"]) if person else []
+        self.config = config.load(profile_name=self.base, person=person, key=self.key,
+                                  extra_wake_words=extra)  # stops with a clear message if broken
+        self.tz = ZoneInfo(self.config.profile["user"]["timezone"])
+        if hasattr(self, "class_gate"):
+            self.class_gate.wake_words = {w.lower() for w in self.config.profile["dost"]["wake_words"]}
 
-PROFILES = {n: Profile(n) for n in config.profile_names()}
+
+PROFILES: dict[str, Profile] = {}
 DEFAULT = config.default_profile()
 
 
-def profile_for(name: str | None) -> Profile:
-    return PROFILES.get(name or DEFAULT, PROFILES[DEFAULT])
+def profile_for(key: str | None) -> Profile:
+    """A person id from accounts, or a base profile name (ajji / blind /
+    student); anything else means the default."""
+    people = ACCOUNTS.data["people"]
+    key = key or DEFAULT
+    if key not in people and key not in config.profile_names():
+        key = DEFAULT
+    person = people.get(key)
+    base = SETTINGS["kinds"][person["kind"]] if person else key
+    p = PROFILES.get(key)
+    if p is None:
+        p = PROFILES[key] = Profile(key, base, person)
+    elif person is not p.person:  # accounts replaces the dict when a person changes
+        p.refresh(person)
+    return p
+
+
+def reminders_for(pid: str) -> Reminders:
+    return profile_for(pid).store
 
 
 def missing_keys() -> list[str]:
@@ -112,12 +163,7 @@ def missing_keys() -> list[str]:
 
 
 app = FastAPI()
-
-
-# The main page (decision 1, Round 2 exception) and what it shows.
-@app.get("/", include_in_schema=False)
-async def home():
-    return FileResponse(HERE / "web" / "index.html")
+app.include_router(accounts_api.router(ACCOUNTS, reminders_for))
 
 
 @app.get("/api/dost/state")
@@ -126,7 +172,7 @@ async def state(user: str | None = None):
     def when(iso):
         return f"{datetime.fromisoformat(iso).astimezone(p.tz):%a %d %b, %H:%M}"
     return {
-        "user": p.name,
+        "user": p.key,
         "name": p.config.profile["dost"]["name"],
         "missing_keys": missing_keys(),
         "awake": bool(p.gate and p.gate.awake),
@@ -149,9 +195,22 @@ def to_16k_mono(data: bytes) -> np.ndarray:
     return audio.astype(np.float32)
 
 
+def refused(authorization: str | None, pid: str | None) -> JSONResponse | None:
+    """A voiceprint is changed only by a login that looks after that person."""
+    try:
+        me = ACCOUNTS.who((authorization or "").removeprefix("Bearer ").strip())
+        ACCOUNTS.check_access(me, pid or "")
+    except AccountError as e:
+        return JSONResponse({"error": str(e)}, status_code=401)
+    return None
+
+
 # Voice learning (decision 17): the app sends ~15 s of the owner speaking.
 @app.post("/api/voice/enrol")
-async def enrol(request: Request, user: str | None = None):
+async def enrol(request: Request, user: str | None = None,
+                authorization: str | None = Header(None)):
+    if no := refused(authorization, user):
+        return no
     p = profile_for(user)
     if EMBEDDER is None:
         return JSONResponse({"error": "voice model not installed"}, status_code=503)
@@ -164,7 +223,9 @@ async def enrol(request: Request, user: str | None = None):
 
 
 @app.delete("/api/voice/enrol")
-async def unenrol(user: str | None = None):
+async def unenrol(user: str | None = None, authorization: str | None = Header(None)):
+    if no := refused(authorization, user):
+        return no
     profile_for(user).voice.forget()
     return {"enrolled": False}
 
@@ -180,7 +241,7 @@ async def ws(websocket: WebSocket, user: str | None = None):
     p = profile_for(user)
     if p.live:  # one live Dost per profile: a new connection ends the old one
         old_ws, old_task = p.live
-        logger.info(f"{p.name}: a new connection replaces the old one")
+        logger.info(f"{p.key}: a new connection replaces the old one")
         try:
             await old_ws.close(code=4002, reason="replaced")
         except RuntimeError:
@@ -251,6 +312,10 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
         ),
     )
 
+    def talked():
+        if p.person:  # the guardian sees when they last talked (decision 37)
+            ACCOUNTS.touch(p.key, f"{datetime.now(tz):%H:%M}")
+
     def in_class(text: str) -> bool:
         # Not the owner's voice while a class is on: the teacher (decision 17).
         if p.has_classes and p.class_gate.recording:
@@ -268,7 +333,7 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
             owner,  # answers only its owner's voice (decision 17)
             # In class, save what's taught and stay silent (decision 23).
             *([classes.ClassRecorder(p.class_gate, p.notes, tz)] if p.has_classes else []),
-            WakeFilter(gate),  # asleep until they say Dost's name (decision 35)
+            WakeFilter(gate, on_heard=talked),  # asleep until they say Dost's name (decision 35)
             aggregators.user(),
             llm,
             register,
@@ -305,14 +370,14 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
     @transport.event_handler("on_client_connected")
     async def on_connected(transport, client):
         nonlocal clock
-        logger.info(f"{p.name} connected")
+        logger.info(f"{p.key} connected")
         # Dost speaks first when a reminder is due (decision 6).
         clock = asyncio.create_task(
             yaad.clock(store, tz, st["reminders"]["check_every_secs"], task.queue_frames, gate.wake))
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(transport, client):
-        logger.info(f"{p.name} disconnected")
+        logger.info(f"{p.key} disconnected")
         await task.cancel()
 
     try:
@@ -325,6 +390,13 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
             p.class_gate.recording = False  # a dropped connection ends class mode
 
 
+# The app's pages (server/web), last, so /api/* and /ws win.
+app.mount("/", StaticFiles(directory=HERE / "web", html=True), name="web")
+
+
 if __name__ == "__main__":
+    made = seed_accounts.seed(ACCOUNTS)  # ready-made accounts on a fresh box (decision 37)
+    if made:
+        logger.info(f"ACCOUNTS created: {', '.join(made)}")
     server = SETTINGS["server"]
     uvicorn.run(app, host=server["host"], port=int(os.environ.get("PORT") or server["port"]))

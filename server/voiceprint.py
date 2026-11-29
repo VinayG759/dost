@@ -180,10 +180,10 @@ class OwnerFilter(FrameProcessor):
     """
 
     def __init__(self, voice: OwnerVoice, min_secs: float, preroll_secs: float,
-                 in_conversation=lambda: False, on_other=None, on_owner=None, **kwargs):
+                 in_conversation=lambda: False, on_other=None, **kwargs):
         super().__init__(**kwargs)
         self.voice, self.min_secs = voice, min_secs
-        self.in_conversation, self.on_other, self.on_owner = in_conversation, on_other, on_owner
+        self.in_conversation, self.on_other = in_conversation, on_other
         self.matched = False        # owner's voice matched in this conversation
         self.recent_speech = np.zeros(0, dtype=np.float32)  # last 2 x min_secs of speech
         self.preroll = int(preroll_secs * RATE) * 2  # bytes of 16-bit audio
@@ -246,8 +246,6 @@ class OwnerFilter(FrameProcessor):
                 samples = pcm16_to_float(bytes(self.utterance))
                 self.owner, why = await asyncio.to_thread(self.verdict, samples)
                 logger.info(f"VOICE {'owner' if self.owner else 'not owner'} ({why})")
-            if self.owner and self.on_owner:
-                self.on_owner()
             if self.owner is False:
                 if not (self.on_other and self.on_other(frame.text)):
                     logger.info(f"VOICE not owner, dropped: {frame.text}")

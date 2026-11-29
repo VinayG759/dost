@@ -78,10 +78,12 @@ a clock in the server checks reminders every 30 s ──> tells Claude one is du
 
 | What | How |
 |---|---|
-| Talk to Dost | WebSocket `/ws?user=<profile>` (`wss://` behind HTTPS). Pipecat's protobuf frames (`ProtobufFrameSerializer`); mic 16 kHz mono PCM in, voice 24 kHz mono PCM out; RTVI on (`client-ready` → `bot-ready`). Works with `@pipecat-ai/client-js` and `@pipecat-ai/websocket-transport`. One live conversation per profile: a new connection closes the old one with code 4002 "replaced". With no keys, it closes at once with code 4001 "key not set". |
-| What the page shows | `GET /api/dost/state?user=<profile>`: name, missing keys, awake, `voice_enrolled`, class recording, coming-up and done reminders. |
-| Learn the owner's voice | `POST /api/voice/enrol?user=<profile>`, body: a WAV file (`audio/wav`, any sample rate, about 15 s of speech; at least 8 s). Returns `{"enrolled": true, "seconds": 14.2}`, or 400 `{"error": ...}`. Saved under `private/`, never in git. |
-| Forget it | `DELETE /api/voice/enrol?user=<profile>`: Dost answers every voice again. |
+| Talk to Dost | WebSocket `/ws?user=<person id>` (`wss://` behind HTTPS). The id is a person from accounts (`ajji`, `blind`, or one made at setup); a base profile name (`student`) also works, anything else means Ajji. Their language, name, Dost's name and family come from their account, on top of the profile for their kind. Pipecat's protobuf frames (`ProtobufFrameSerializer`); mic 16 kHz mono PCM in, voice 24 kHz mono PCM out; RTVI on (`client-ready` → `bot-ready`). Works with `@pipecat-ai/client-js` and `@pipecat-ai/websocket-transport`. One live conversation per profile: a new connection closes the old one with code 4002 "replaced". With no keys, it closes at once with code 4001 "key not set". |
+| What the page shows | `GET /api/dost/state?user=<person id>`: name, missing keys, awake, `voice_enrolled`, class recording, coming-up and done reminders. |
+| Learn the owner's voice | `POST /api/voice/enrol?user=<person id>` with `Authorization: Bearer <token>` from a login that looks after that person (401 otherwise), body: a WAV file (`audio/wav`, any sample rate, about 15 s of speech; at least 8 s). Returns `{"enrolled": true, "seconds": 14.2}`, or 400 `{"error": ...}`. Saved under `private/`, never in git. |
+| Forget it | `DELETE /api/voice/enrol?user=<person id>` (same token): Dost answers every voice again. |
+
+Accounts (`/api/login`, `/api/setup`, `/api/me`, `/api/people/...`) are in `server/accounts_api.py`; the app's pages are served from `server/web/`. Reminders, voiceprints and class notes are kept per person id under `private/`.
 
 The server listens on `0.0.0.0`, on `$PORT` when set (e.g. Railway), otherwise 7860.
 

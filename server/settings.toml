@@ -34,6 +34,26 @@ ajji = "profile.toml"
 blind = "profile-blind.toml"
 student = "profile-student.toml"
 
+[kinds]
+# Accounts (decision 37): the base profile for each kind of person.
+older = "ajji"
+blind = "blind"
+student = "student"
+
+[languages]
+# Language names for the prompts, by Sarvam code (decision 2: chosen at setup).
+"kn-IN" = "Kannada"
+"hi-IN" = "Hindi"
+"ta-IN" = "Tamil"
+"te-IN" = "Telugu"
+"ml-IN" = "Malayalam"
+"mr-IN" = "Marathi"
+"bn-IN" = "Bengali"
+"gu-IN" = "Gujarati"
+"pa-IN" = "Punjabi"
+"od-IN" = "Odia"
+"en-IN" = "English"
+
 [reminders]
 # Yaad rakhna (decision 34). One file per profile; path relative to this
 # file; git-ignored.
