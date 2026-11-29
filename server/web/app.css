@@ -70,22 +70,13 @@ label.field input:focus, label.field select:focus { outline: 2px solid var(--pri
   margin: clamp(12px, 3vh, 28px) auto clamp(4px, 1vh, 8px); box-shadow: 0 0 0 clamp(8px, 1.8vh, 16px) var(--halo), 0 0 0 clamp(16px, 3.6vh, 32px) var(--halo2); }
 .orb.small { --size: clamp(84px, 13vh, 120px); }
 .orb svg { width: 38%; height: 38%; }
-/* What Dost is doing: dots bounce while it works on a reply, bars move while it talks. */
-.status { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.activity { height: 22px; display: flex; align-items: center; justify-content: center; gap: 5px; }
-.activity i { width: 7px; height: 7px; border-radius: 4px; background: var(--primary); opacity: 0; transition: opacity .2s; }
 
-.activity[data-state="thinking"] i:nth-child(-n+3) { opacity: 1; animation: bounce 1s ease-in-out infinite; }
-.activity[data-state="thinking"] i:nth-child(2) { animation-delay: .15s; } .activity[data-state="thinking"] i:nth-child(3) { animation-delay: .3s; }
-.activity[data-state="speaking"] i { opacity: 1; width: 5px; animation: talk .9s ease-in-out infinite; }
-.activity[data-state="speaking"] i:nth-child(2) { animation-delay: .12s; } .activity[data-state="speaking"] i:nth-child(3) { animation-delay: .24s; }
-.activity[data-state="speaking"] i:nth-child(4) { animation-delay: .36s; } .activity[data-state="speaking"] i:nth-child(5) { animation-delay: .48s; }
 @keyframes bounce { 0%, 100% { transform: translateY(3px); opacity: .45; } 50% { transform: translateY(-4px); opacity: 1; } }
-@keyframes talk { 0%, 100% { height: 6px; } 50% { height: 20px; } }
+@keyframes talk { 0%, 100% { height: 5px; } 50% { height: 16px; } }
 .orb.listening { animation: pulse 1.6s ease-in-out infinite; }
 
 @keyframes pulse { 50% { transform: scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .orb.listening, .activity i { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .orb.listening, }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0; }
 .stat b { display: block; font-size: 24px; color: var(--primary); overflow-wrap: anywhere; }
@@ -153,13 +144,11 @@ h1 { font-weight: 700; letter-spacing: -.005em; }
 .hero { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.4vh, 12px); }
 .home .orb { margin: clamp(18px, 4vh, 36px) auto clamp(14px, 3vh, 24px); background: linear-gradient(160deg, #F6ECF2, #EAD6E3); border: 1px solid #E4CFDC; }
 .say { font-size: clamp(24px, 3.6vh, 30px); }
-.state { margin: 0; text-align: center; font-size: 15px; color: var(--muted); }
 .card.next .row { gap: 14px; }
 .tile { width: 48px; height: 48px; border-radius: 14px; background: var(--soft); color: var(--primary); display: grid; place-items: center; flex: none; }
 .tile svg { width: 24px; height: 24px; }
 .what { font-size: 20px; line-height: 1.2; } .what.quiet { font-size: 18px; color: var(--muted2); }
 .home .stat b { font-size: 24px; line-height: 1.15; }
-
 
 /* ---- motion (29 Nov): screens, cards and touches move smoothly; off for reduced motion ---- */
 ::view-transition-old(root) { animation: 160ms ease-in both fadeOut; }
@@ -185,9 +174,39 @@ h1 { font-weight: 700; letter-spacing: -.005em; }
 .btn:active, .chip:active, .choice:active, .iconbtn:active, .switch:active, .card[href]:active { transform: scale(.97); }
 .card[href]:hover { box-shadow: 0 2px 4px #2A152912, 0 12px 28px #2A15291f; }
 .orb { transition: background 400ms ease, color 400ms ease, transform 400ms ease; }
-.state { transition: background-color 300ms ease, color 300ms ease; }
 @media (prefers-reduced-motion: reduce) {
   [data-arrive="1"] main > *, [data-arrive="1"] .cards > *, [data-arrive="1"] ul.list > li, .bubble, .entry, .enter, .fullscreen.enter { animation: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   .btn:active, .chip:active, .choice:active, .iconbtn:active, .switch:active, .card[href]:active { transform: none; }
 }
+
+/* ---- what Dost is doing: one chip under its name ---- */
+.status { display: inline-flex; align-self: center; align-items: center; justify-content: center; gap: 10px; min-height: 40px;
+  padding: 8px 18px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
+  color: var(--muted2); font-size: 15px; font-weight: 500; text-align: center;
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease; }
+.status .sicon { display: grid; place-items: center; color: var(--primary); }
+.status .sicon svg { width: 18px; height: 18px; }
+.status .dots, .status .bars { display: none; align-items: center; justify-content: center; gap: 4px; height: 18px; }
+.status[data-state="thinking"] .sicon, .status[data-state="speaking"] .sicon { display: none; }
+.status[data-state="thinking"] .dots, .status[data-state="speaking"] .bars { display: inline-flex; }
+.status[data-state="listening"], .status[data-state="calling"], .status[data-state="reminder"] { background: var(--soft); color: var(--primary); border-color: #E4CFDC; }
+.status[data-state="listening"] .sicon { animation: beat 1.4s ease-in-out infinite; }
+.status[data-state="off"] { background: var(--attention-soft); color: var(--attention); border-color: var(--attention-line); }
+.status[data-state="off"] .sicon { color: var(--attention); }
+.status a { color: var(--primary); font-weight: 600; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--primary); animation: bounce 1s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+.bars i { width: 3px; height: 6px; border-radius: 2px; background: var(--primary); animation: talk .9s ease-in-out infinite; }
+.bars i:nth-child(2) { animation-delay: .15s; } .bars i:nth-child(3) { animation-delay: .3s; } .bars i:nth-child(4) { animation-delay: .45s; }
+@keyframes beat { 50% { transform: scale(1.18); } }
+/* the circle's rings follow the microphone (--level, 0 to 1, set by the app) */
+.orb { position: relative; --level: 0; }
+.orb::before, .orb::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+  transition: transform 120ms linear, opacity 160ms linear; }
+.orb::after { inset: -6px; border: 3px solid var(--primary); opacity: calc(var(--level) * .9); transform: scale(calc(1 + var(--level) * .12)); }
+.orb::before { inset: -6px; border: 2px solid var(--bright); opacity: calc(var(--level) * .55); transform: scale(calc(1.05 + var(--level) * .2)); }
+/* setup chat: white words on plum, readable on the light screen */
+.bubble { color: #fff; }
+.bubble span { color: var(--aqua); }
+@media (prefers-reduced-motion: reduce) { .status[data-state="listening"] .sicon { animation: none; } .orb::before, .orb::after { transition: none; } }

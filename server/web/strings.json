@@ -140,7 +140,8 @@
     "act_other": "Did: {tool}",
     "signInByVoice": "Say it instead",
     "thinking": "Thinking…",
-    "speaking": "Talking"
+    "speaking": "Talking",
+    "callingName": "Calling {name}…"
   },
   "kn": {
     "langTitle": "ಯಾವ ಭಾಷೇಲಿ ಮಾತಾಡ್ಬೇಕು?",
@@ -283,7 +284,8 @@
     "act_other": "ಮಾಡಿತು: {tool}",
     "signInByVoice": "ಮಾತಾಡಿ ಸೈನ್ ಇನ್ ಮಾಡಿ",
     "thinking": "ಯೋಚಿಸ್ತಿದೆ…",
-    "speaking": "ಮಾತಾಡ್ತಿದೆ"
+    "speaking": "ಮಾತಾಡ್ತಿದೆ",
+    "callingName": "{name} ಅವರಿಗೆ ಫೋನ್ ಮಾಡ್ತಿದೆ…"
   },
   "hi": {
     "langTitle": "किस भाषा में बात करनी है?",
@@ -336,7 +338,7 @@
     "setUpNew": "किसी के लिए दोस्त सेटअप करें",
     "say": "{name}, “{dost}” बोलिए",
     "waiting": "अपने नाम का इंतज़ार",
-    "listening": "सुन रहा है",
+    "listening": "सुन रही है",
     "connecting": "जुड़ रहा है…",
     "next_": "अगला",
     "doneToday": "आज हुए",
@@ -426,6 +428,7 @@
     "act_other": "किया: {tool}",
     "signInByVoice": "बोलकर साइन इन करें",
     "thinking": "सोच रही है…",
-    "speaking": "बोल रही है"
+    "speaking": "बोल रही है",
+    "callingName": "{name} को फ़ोन कर रही है…"
   }
 }

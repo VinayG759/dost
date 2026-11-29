@@ -141,7 +141,7 @@ const conversation = {
     try {
       this.live = await startDost({
         user: opts.user, token, setup: opts.setup, server: BASE ? new URL(BASE) : undefined,
-        onUser: opts.onUser, onDost: opts.onDost, onSpeaking: opts.onSpeaking, onSpoken: opts.onSpoken,
+        onUser: opts.onUser, onDost: opts.onDost, onSpeaking: opts.onSpeaking, onSpoken: opts.onSpoken, onMicLevel: opts.onMicLevel,
         onState: (state) => { opts.onState(state); if (state === "ready") this.retryIn = 2000; if (state === "ended" || state === "error") this.dropped(opts); },
         onMessage: (m) => this.message(m, opts),
       });
@@ -195,7 +195,7 @@ function showCall(m) {
   document.body.append(overlay);
   const close = () => { hideOverlay(); resumeDost(); };
   overlay.querySelector("[data-act=hangup]").onclick = close;
-  conversation.stop(); activity("idle"); // free the mic for the phone call
+  conversation.stop(); // free the mic for the phone call
   placeCall(m.phone).catch(() => {}).finally(() => setTimeout(close, 4000));
 }
 // After a call (or any time the app comes back to the front), Dost listens again.
@@ -213,7 +213,7 @@ const screens = {
         <a class="barlink" href="#signin">${t("signIn")}</a></div>
       <div class="orb small listening" id="orb">${icon("mic")}</div>
       <div class="chat" id="chat"></div>
-      <div class="status"><p class="center muted" id="setupstate">${t("connecting")}</p><div class="activity" id="activity" data-state="idle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+      ${statusChip(t("connecting"))}
       <a class="switch" href="#guardian">${icon("swap")}${t("imGuardian")}</a></main>`;
   },
   about() {
@@ -269,7 +269,7 @@ const screens = {
       <section class="hero">
         <div class="orb" id="orb">${icon("mic")}</div>
         <h1 class="center say">${t("say", { dost: esc(p.dost_name), name: esc(p.call_them || p.name) })}</h1>
-        <div class="status"><p class="state" id="hstate" aria-live="polite">${t("connecting")}</p><div class="activity" id="activity" data-state="idle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+        ${statusChip(t("connecting"))}
       </section>
       <div class="card next"><span class="eyebrow">${t("next_")}</span>
         <div class="row"><span class="tile">${icon(nx ? "pill" : "bell")}</span>
@@ -434,13 +434,23 @@ function fmt(iso, timeOnly = false) {
   return timeOnly ? d.toLocaleTimeString(lang || "en-IN", { hour: "numeric", minute: "2-digit" })
     : d.toLocaleString(lang || "en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
-// What Dost is doing, under its status line: idle, thinking (working on a reply), speaking.
-function activity(state, text) {
-  const a = document.getElementById("activity");
-  if (a) a.dataset.state = state;
-  const st = document.getElementById("hstate") || document.getElementById("setupstate");
-  if (st && text) st.textContent = text;
+// What Dost is doing, in one chip under its name: waiting for its name, listening,
+// thinking (dots), talking (bars), calling, reminding, or can't reach the server.
+const STATE_ICON = { wait: "clock", name: "moon", listening: "mic", calling: "phone", reminder: "bell", off: "alert" };
+const statusChip = (text) => `<div class="status" id="status" data-state="wait" role="status" aria-live="polite">
+  <span class="sicon" aria-hidden="true">${icon("clock")}</span>
+  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <span id="stext">${text}</span></div>`;
+function status(state, text) {
+  const el = document.getElementById("status");
+  if (!el) return;
+  el.dataset.state = state;
+  if (STATE_ICON[state]) el.querySelector(".sicon").innerHTML = icon(STATE_ICON[state]);
+  if (text) el.querySelector("#stext").textContent = text;
 }
+// The circle's ring follows the microphone, so they can see Dost hears them.
+const micLevel = (orb) => (level) => orb && orb.style.setProperty("--level", Math.min(1, level * 4).toFixed(2));
 function err(msg) { const e = document.getElementById("err"); if (e) e.textContent = msg; }
 function signOut() {
   conversation.stop(); api("/api/logout", { method: "POST" }).catch(() => {});
@@ -507,34 +517,39 @@ function after(route) {
       .catch(() => { el.textContent = t("summaryFail"); });
   }
   if (route === "home") {
-    const p = me.people[0], orb = document.getElementById("orb"), st = document.getElementById("hstate");
-    const words = { connecting: t("connecting"), ready: t("waiting"), ended: t("serverDown"), error: t("serverDown"), replaced: t("replaced") };
+    const p = me.people[0], orb = document.getElementById("orb");
+    const states = { connecting: ["wait", t("connecting")], ready: ["name", t("waiting")], ended: ["off", t("serverDown")],
+      error: ["off", t("serverDown")], replaced: ["off", t("replaced")] };
     // Without the server's keys Dost can't hear or speak: say so instead of connecting.
-    if (health.missing_keys.length) { st.textContent = t("keyNotSet"); return; }
+    if (health.missing_keys.length) { status("off", t("keyNotSet")); return; }
     conversation.start({ user: p.id, keepAlive: true,
-      onState: (s) => { st.textContent = words[s] || s; if (s !== "ready") activity("idle"); },
-      onUser: () => { orb.classList.add("listening"); orb.innerHTML = icon("mic"); st.textContent = t("listening"); },
+      onState: (s) => status(...(states[s] || ["wait", s])),
+      onMicLevel: micLevel(orb),
       onMessage: (m) => {
-        if (m.type === "heard") activity("thinking", t("thinking"));
+        if (m.type === "heard") status("thinking", t("thinking"));
+        if (m.type === "call") status("calling", t("callingName", { name: m.name }));
+        if (m.type === "reminder_due") status("reminder", t("dostSpeaking"));
         if (m.type === "language") { setLang(m.value); me = null; }  // the screens follow the language they chose
       },
-      onSpeaking: () => activity("speaking", t("speaking")),
-      onSpoken: () => activity("idle", t("listening")) });
+      onSpeaking: () => status("speaking", t("speaking")),
+      onSpoken: () => status("listening", t("listening")) });
   }
   if (route === "voicesetup") {
-    const chat = document.getElementById("chat"), st = document.getElementById("setupstate");
+    const chat = document.getElementById("chat"), st = document.getElementById("stext");
     const add = (who, text) => { chat.insertAdjacentHTML("beforeend", `<div class="bubble ${who === "Dost" ? "dost" : "you"}"><span>${esc(who.toUpperCase())}</span>${esc(text)}</div>`); chat.scrollTop = chat.scrollHeight; };
-    if (health.missing_keys.length) { st.textContent = t("keyNotSet"); return; }
+    if (health.missing_keys.length) { status("off", t("keyNotSet")); return; }
     // Where to go once Dost has said its line about the step: the line that starts
     // after the server's message (not one already playing), once it has finished.
     let next = null, lineStarted = false;
     const goAfterLine = (route) => { next = route; lineStarted = false; };
     const signin = location.hash.slice(1).split("/")[1] === "signin";
     conversation.start({ setup: signin ? { signin: true, lang } : true,
-      onUser: (x) => { add("You", x); activity("thinking"); }, onDost: (x) => add("Dost", x),
-      onSpeaking: () => { activity("speaking"); if (next) lineStarted = true; },
-      onSpoken: () => { activity("idle"); if (next && lineStarted) { const r = next; next = null; go(r); } },
-      onState: (s) => { st.textContent = { connecting: t("connecting"), ended: t("serverDown"), error: t("serverDown") }[s] || ""; },
+      onUser: (x) => { add("You", x); status("thinking", t("thinking")); }, onDost: (x) => add("Dost", x),
+      onSpeaking: () => { status("speaking", t("speaking")); if (next) lineStarted = true; },
+      onSpoken: () => { status("listening", t("listening")); if (next && lineStarted) { const r = next; next = null; go(r); } },
+      onMicLevel: micLevel(document.getElementById("orb")),
+      onState: (s) => status(...({ connecting: ["wait", t("connecting")], ready: ["listening", t("listening")],
+        ended: ["off", t("serverDown")], error: ["off", t("serverDown")] }[s] || ["wait", s])),
       onMessage: (m) => {
         if (m.type !== "setup") return;
         if (m.step === "language") setLang(m.value);
@@ -544,7 +559,7 @@ function after(route) {
         if (m.step === "done") {
           keepToken(m.token); store.del("draft");
           if (m.voice_learnt) goAfterLine("home");
-          else st.innerHTML = `${esc(t("learningVoice"))}<br><a href="#home" style="color: var(--aqua)">${t("next")}</a>`;
+          else st.innerHTML = `${esc(t("learningVoice"))} · <a href="#home">${t("next")}</a>`;
         }
         if (m.step === "voice") goAfterLine("home");
       } });

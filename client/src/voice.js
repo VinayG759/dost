@@ -16,10 +16,10 @@ export function wsUrl(user, base = location, setup = false, token = "") {
 
 // Starts a conversation. Callbacks: onState("connecting"|"ready"|"ended"|"error"),
 // onUser(text), onDost(text) once per sentence, onSpeaking() when Dost starts
-// speaking, onSpoken() when it stops, onMessage(data) for the server's own messages (setup steps,
+// speaking, onSpoken() when it stops, onMicLevel(0..1) about ten times a second, onMessage(data) for the server's own messages (setup steps,
 // reminder_due, call, end). Returns { stop } (a promise once fully closed).
 export async function startDost({ user, token, setup = false, server, onState = () => {}, onUser = () => {},
-  onDost = () => {}, onSpeaking = () => {}, onSpoken = () => {}, onMessage = () => {} }) {
+  onDost = () => {}, onSpeaking = () => {}, onSpoken = () => {}, onMicLevel = () => {}, onMessage = () => {} }) {
   const transport = new WebSocketTransport({
     serializer: new ProtobufFrameSerializer(),
     recorderSampleRate: 16000,
@@ -37,6 +37,7 @@ export async function startDost({ user, token, setup = false, server, onState = 
       // Each sentence comes as "new", then "in-progress"/"completed": show it once.
       onBotOutput: (d) => d && d.text && (!d.spoken_status || d.spoken_status === "new") && onDost(d.text),
       onBotStartedSpeaking: () => onSpeaking(),
+      onLocalAudioLevel: (level) => onMicLevel(level),
       onBotStoppedSpeaking: () => onSpoken(),
       onError: () => onState("error"),
       onServerMessage: (data) => onMessage(data),
