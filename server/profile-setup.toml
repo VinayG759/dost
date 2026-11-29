@@ -1,0 +1,15 @@
+# Setup by voice (decision 40): before there is an account. Not a user:
+# /ws?setup=1 uses it, and ?user=setup does not. The language starts in
+# English for the first question and is fixed by set_language.
+
+[user]
+language = "en-IN"
+timezone = "Asia/Kolkata"
+
+[dost]
+name = "Dost"
+voice_gender = "female"
+wake_words = ["dost"]
+
+[files]
+prompt = "prompts/setup.md"

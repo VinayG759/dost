@@ -97,6 +97,12 @@ class Accounts:
         self._save()
         return new
 
+    def touch(self, pid: str, when: str):
+        """When the person last talked to Dost ("HH:MM"), for the guardian."""
+        if pid in self.data["people"]:
+            self.data["people"][pid]["last_talked"] = when
+            self._save()
+
     def delete_person(self, pid: str):
         """Delete my data: the person, and their place in every login."""
         self.person(pid)

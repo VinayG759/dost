@@ -1,0 +1,177 @@
+"""Setup by voice (decision 40): /ws?setup=1, before there is an account.
+
+1. Dost asks which language they prefer. Speech-to-text detects the language
+   meanwhile, and the voice follows it; set_language fixes both from then on.
+2. Dost asks who will use it: set_kind. For an older person or a student the
+   app moves on to the on-screen setup.
+3. A blind user does the rest by voice: name, Dost's name, family to call, a
+   username and a password the server makes (new_password); finish_setup
+   creates the account and signs in.
+
+The voiceprint (decision 17) comes from their own speech in this
+conversation, so a blind user never has to read fixed sentences.
+
+Every line is Claude's own (decision 4c); this file only holds the steps.
+"""
+
+import secrets
+from dataclasses import dataclass, field
+
+import numpy as np
+from loguru import logger
+
+from pipecat.frames.frames import (
+    Frame,
+    InputAudioRawFrame,
+    TranscriptionFrame,
+    TTSUpdateSettingsFrame,
+    VADUserStartedSpeakingFrame,
+    VADUserStoppedSpeakingFrame,
+)
+from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+from pipecat.services.llm_service import FunctionCallParams
+from pipecat.services.sarvam.tts import SarvamTTSService
+
+from accounts import KINDS, AccountError, Accounts
+from voiceprint import RATE, pcm16_to_float, speech_only
+
+
+@dataclass
+class SetupState:
+    language: str | None = None   # fixed by set_language
+    kind: str | None = None
+    person: dict | None = None    # once finish_setup has made the account
+    voice_learnt: bool = False
+    speech: list = field(default_factory=list)  # their speech so far, 16 kHz float
+
+    def speech_secs(self) -> float:
+        return sum(len(s) for s in self.speech) / RATE
+
+    def all_speech(self) -> np.ndarray:
+        return np.concatenate(self.speech) if self.speech else np.zeros(0, np.float32)
+
+
+class SetupListener(FrameProcessor):
+    """After speech-to-text: keeps their speech for the voiceprint, and, until
+    the language is fixed, makes the voice follow the language they speak.
+    on_speech() runs after each piece of speech is kept."""
+
+    def __init__(self, state: SetupState, on_speech=None, **kwargs):
+        super().__init__(**kwargs)
+        self.state, self.on_speech = state, on_speech
+        self.utterance = None
+        self.voice_language = None
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, VADUserStartedSpeakingFrame):
+            self.utterance = bytearray()
+        elif isinstance(frame, InputAudioRawFrame) and self.utterance is not None:
+            if frame.sample_rate == RATE and frame.num_channels == 1:
+                self.utterance.extend(frame.audio)
+        elif isinstance(frame, VADUserStoppedSpeakingFrame) and self.utterance is not None:
+            self.state.speech.append(speech_only(pcm16_to_float(bytes(self.utterance))))
+            self.utterance = None
+            if self.on_speech:
+                await self.on_speech()
+        elif (isinstance(frame, TranscriptionFrame) and self.state.language is None
+              and frame.language and frame.language != self.voice_language):
+            self.voice_language = frame.language
+            logger.info(f"SETUP voice follows {frame.language} until a language is chosen")
+            await self.push_frame(TTSUpdateSettingsFrame(
+                delta=SarvamTTSService.Settings(language=frame.language)))
+        await self.push_frame(frame, direction)
+
+
+def new_password(digits: int = 8) -> str:
+    """Only digits: easy to read out slowly and to type, in every language."""
+    return "".join(str(secrets.randbelow(10)) for _ in range(digits))
+
+
+def make_tools(state: SetupState, accounts: Accounts, languages: dict, fix_language,
+               enrol_voice, notify, password_digits: int = 8) -> list:
+    """fix_language(code): sets speech-to-text and the voice to that language.
+    enrol_voice(person_id) -> bool: learns their voice from the setup speech."""
+
+    async def set_language(params: FunctionCallParams, code: str):
+        """Fix the language they chose. From now on speak only this language.
+
+        Args:
+            code: The language code, e.g. "hi-IN" for Hindi, "kn-IN" for Kannada, "en-IN" for English.
+        """
+        if code not in languages:
+            result = {"error": f"unknown code {code!r}", "codes": languages}
+        else:
+            await fix_language(code)
+            state.language = code
+            await notify({"type": "setup", "step": "language", "value": code})
+            result = {"language": languages[code]}
+        logger.info(f"SETUP set_language({code}) -> {result}")
+        await params.result_callback(result)
+
+    async def set_kind(params: FunctionCallParams, kind: str):
+        """Who will use Dost.
+
+        Args:
+            kind: "blind" (blind or low-vision), "older" (an older person) or "student".
+        """
+        if kind not in KINDS:
+            result = {"error": f"kind must be one of {KINDS}"}
+        else:
+            state.kind = kind
+            await notify({"type": "setup", "step": "kind", "value": kind})
+            result = ({"kind": kind, "next": "ask their name"} if kind == "blind" else
+                      {"kind": kind, "next": "the rest of the setup is on the screen; say so in a few words"})
+        logger.info(f"SETUP set_kind({kind}) -> {result}")
+        await params.result_callback(result)
+
+    async def make_password(params: FunctionCallParams):
+        """Make a new password for them. Read it out slowly, digit by digit."""
+        await params.result_callback({"password": new_password(password_digits)})
+
+    async def finish_setup(params: FunctionCallParams, name: str, dost_name: str,
+                           username: str, password: str, family: list | None = None):
+        """Create their account once every answer is confirmed (blind users only).
+
+        Args:
+            name: Their name, as they said it.
+            dost_name: What they want to call you (any name).
+            username: The username they agreed to, lowercase English letters and digits.
+            password: The password from make_password, exactly.
+            family: People to call: a list of {"name", "relation", "phone"}, each phone read back and confirmed. Empty if none.
+        """
+        try:
+            if state.language is None or state.kind != "blind":
+                raise AccountError("set the language and kind first")
+            user = username.strip().lower()
+            if not user.isascii() or not user.replace("_", "").isalnum():
+                raise AccountError("username must be English letters and digits")
+            if user in accounts.data["logins"]:
+                raise AccountError("that username is taken; suggest another")
+            if state.person is None:
+                state.person = accounts.create_person(
+                    kind="blind", language=state.language, name=name, dost_name=dost_name,
+                    family=[{k: str(f.get(k, "")) for k in ("name", "relation", "phone")}
+                            for f in (family or [])])
+            try:
+                accounts.add_login(user, password, role="person", people=[state.person["id"]])
+            except AccountError:
+                accounts.delete_person(state.person["id"])
+                state.person = None
+                raise
+            token = accounts.sign_in(user, password)
+        except AccountError as e:
+            result = {"error": str(e)}
+            logger.info(f"SETUP finish_setup -> {result}")
+            await params.result_callback(result)
+            return
+        state.voice_learnt = enrol_voice(state.person["id"])
+        await notify({"type": "setup", "step": "done", "token": token, "person": state.person})
+        result = {"done": True, "voice_learnt": state.voice_learnt}
+        if not state.voice_learnt:
+            result["voice"] = ("need a little more of their voice: ask them to tell you about "
+                               "their day; a SETUP line will say when it is learnt")
+        logger.info(f"SETUP finish_setup -> {result}")
+        await params.result_callback(result)
+
+    return [set_language, set_kind, make_password, finish_setup]

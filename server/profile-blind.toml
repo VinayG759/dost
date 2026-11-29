@@ -1,24 +1,23 @@
 # A blind or low-vision user (decision 3). No name or family here: this is the
-# general profile for anyone. Dost listens for whatever language they speak
-# and answers in it (decision 2); no word-by-word tuning (decision 4a).
+# general profile for anyone. The language is chosen at setup (decision 2);
+# everyday mixed speech, no word-by-word tuning (decision 4a).
 
 [user]
-# "auto": speech-to-text detects the language; the voice follows it.
-language = "auto"
+# Sarvam language code, fixed at setup. Demo: Hindi (Hinglish).
+language = "hi-IN"
+language_name = "Hindi"
 timezone = "Asia/Kolkata"
+
+[stt]
+# Mixed speech: Hindi in Devanagari, English words in English letters.
+mode = "codemix"
 
 [dost]
 name = "Dost"
-# Must match the voice below, so Hindi verbs agree with it.
-voice_gender = "male"
+# Must match the voice (Chaitra, decision 29), so Hindi verbs agree with it.
+voice_gender = "female"
 # The name as speech-to-text may write it in different scripts.
 wake_words = ["dost", "दोस्त", "ದೋಸ್ತ್", "ದೋಸ್ತ", "தோஸ்த்", "దోస్త్", "দোস্ত"]
 
 [files]
 prompt = "prompts/blind.md"
-
-[tts]
-# Kept from settings.toml unless set here. bulbul:v3 voices speak every
-# Sarvam language; Chaitra (Ajji's) is tuned for Kannada only.
-model = "bulbul:v3"
-voice = "shubh"

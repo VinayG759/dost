@@ -46,6 +46,7 @@ def write_profile_setup(tmp_path, style: str):
     """A minimal settings + profile in tmp_path, with the given [style] block."""
     (tmp_path / "p.md").write_text("{call_her}{shared}{style_guide}", encoding="utf-8")
     (tmp_path / "shared.md").write_text("shared rules", encoding="utf-8")
+    (tmp_path / "speech.md").write_text("speech rules", encoding="utf-8")
     (tmp_path / "profile.toml").write_text(
         '[user]\ncall_her="A"\nlanguage="kn-IN"\ntimezone="Asia/Kolkata"\n'
         '[dost]\nname="D"\nwake_words=["d"]\n[files]\nprompt="p.md"\n' + style,
@@ -53,6 +54,7 @@ def write_profile_setup(tmp_path, style: str):
     )
     s = (config.HERE / "settings.toml").read_text(encoding="utf-8")
     s = s.replace('shared_prompt = "prompts/shared.md"', 'shared_prompt = "shared.md"')
+    s = s.replace('speech_prompt = "prompts/speech.md"', 'speech_prompt = "speech.md"')
     (tmp_path / "settings.toml").write_text(s, encoding="utf-8")
     return tmp_path / "settings.toml"
 

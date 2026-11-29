@@ -41,8 +41,9 @@ class ClassNotes:
     def end(self, now: datetime):
         self._append(f"--- class ended {now:%H:%M} ---", now)
 
-    def add(self, text: str, now: datetime):
-        self._append(f"[{now:%H:%M}] {text.strip()}", now)
+    def add(self, text: str, now: datetime, who: str | None = None):
+        # who: "teacher" / "student" once the owner's voice is known (decision 17).
+        self._append(f"[{now:%H:%M}] {who + ': ' if who else ''}{text.strip()}", now)
 
     def read(self, day: str, now: datetime) -> str:
         d = day.strip().lower()
@@ -78,7 +79,13 @@ class ClassGate:
 
 
 class ClassRecorder(FrameProcessor):
-    """Sits before the wake filter. While a class is on, saves what it hears."""
+    """Sits before the wake filter. While a class is on, saves what it hears.
+
+    With the owner's voice enrolled, voices matched as someone else never get
+    here (the owner filter saves them marked "teacher"). What does get here
+    without Dost's name (the student, or speech too short to match) is saved
+    unmarked, so Dost stays silent in class.
+    """
 
     def __init__(self, gate: ClassGate, notes: ClassNotes, tz: ZoneInfo, **kwargs):
         super().__init__(**kwargs)

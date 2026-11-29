@@ -18,5 +18,8 @@ private/
 server/.venv/
 __pycache__/
 
+# owner-voice model, downloaded by server/fetch_model.py
+server/models/
+
 # client build tools
 client/node_modules/
