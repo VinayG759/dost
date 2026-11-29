@@ -91,6 +91,17 @@ check_every_secs = 30
 # then stop and show "no answer" to the guardian. Never alerts the family.
 repeat_after_minutes = [20, 60]
 
+[chats]
+# The conversation log the guardian reads: one file per person per day. Path
+# relative to this file; git-ignored.
+folder = "../private/chats-{profile}"
+# The daily summary for the guardian (prompts/summary.md), cached until the
+# log grows.
+summary_prompt = "prompts/summary.md"
+summary_model = "claude-haiku-5-5"
+# Kannada and Hindi need several times the tokens of English for the same text.
+summary_max_tokens = 1200
+
 [wake]
 # Decision 35: after this many seconds with nobody talking, Dost goes back to
 # waiting for its name.

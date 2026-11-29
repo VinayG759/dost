@@ -113,35 +113,79 @@ class Accounts:
         self._save()
 
     # --- logins -------------------------------------------------------------
-    def add_login(self, username: str, password: str, *, role: str, people: list[str]):
+    def add_login(self, username: str, password: str, *, role: str, people: list[str],
+                  name: str | None = None, phone: str | None = None):
+        """A guardian's own name and phone (set at guardian setup) are what
+        joins them to a person's family list when they link."""
         if role not in ROLES:
             raise AccountError(f"role must be one of {ROLES}")
         if len(password) < 8:
             raise AccountError("password needs at least 8 characters")
+        if not username.strip():
+            raise AccountError("pick a username")
         if username.strip().lower() in self.data["logins"]:
             raise AccountError("that username is taken; pick another")
+        if phone is not None and not PHONE.match(phone):
+            raise AccountError(f"not a phone number: {phone!r}")
         for pid in people:
             self.person(pid)
         salt = secrets.token_bytes(16)
-        self.data["logins"][username.strip().lower()] = {
-            "role": role, "people": list(people), "salt": salt.hex(), "hash": _hash(password, salt)}
+        login = {"role": role, "people": list(people), "salt": salt.hex(), "hash": _hash(password, salt)}
+        if name and name.strip():
+            login["name"] = name.strip()
+        if phone:
+            login["phone"] = phone
+        self.data["logins"][username.strip().lower()] = login
         self._save()
 
-    def sign_in(self, username: str, password: str) -> str:
+    def _check(self, username: str, password: str) -> dict:
         login = self.data["logins"].get(username.strip().lower())
         if not login or not hmac.compare_digest(login["hash"], _hash(password, bytes.fromhex(login["salt"]))):
             raise AccountError("wrong username or password")
+        return login
+
+    def sign_in(self, username: str, password: str) -> str:
+        self._check(username, password)
         token = secrets.token_urlsafe(32)
         self.data["tokens"][token] = username.strip().lower()
         self._save()
         return token
+
+    def link(self, guardian: str, person_username: str, person_password: str, relation: str) -> list[str]:
+        """A guardian looks after a person once they give that person's own
+        login. The guardian joins the person's family list (name, relation,
+        phone), so Dost knows them in conversation and can call them."""
+        if not relation.strip():
+            raise AccountError("say how you're related")
+        g = self.data["logins"].get(guardian)
+        if not g or g["role"] != "guardian":
+            raise AccountError("only a guardian can link")
+        target = self._check(person_username, person_password)
+        if target["role"] != "person":
+            raise AccountError("that is a guardian's login, not the person's")
+        for pid in target["people"]:
+            if pid not in g["people"]:
+                g["people"].append(pid)
+            p = self.person(pid)
+            if g.get("phone") and not any(f["phone"] == g["phone"] for f in p["family"]):
+                p["family"].append({"name": g.get("name", guardian), "relation": relation.strip(),
+                                    "phone": g["phone"]})
+                self.data["people"][pid] = {**p}  # a new dict, so the live Dost reloads it
+        self._save()
+        return list(target["people"])
+
+    def delete_login(self, username: str):
+        self.data["logins"].pop(username.strip().lower(), None)
+        self.data["tokens"] = {t: u for t, u in self.data["tokens"].items() if u != username.strip().lower()}
+        self._save()
 
     def who(self, token: str) -> dict:
         username = self.data["tokens"].get(token or "")
         if not username or username not in self.data["logins"]:
             raise AccountError("please sign in again")
         login = self.data["logins"][username]
-        return {"username": username, "role": login["role"], "people": list(login["people"])}
+        return {"username": username, "role": login["role"], "people": list(login["people"]),
+                "name": login.get("name"), "phone": login.get("phone")}
 
     def sign_out(self, token: str):
         self.data["tokens"].pop(token, None)

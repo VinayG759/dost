@@ -1,8 +1,10 @@
 """HTTP routes for accounts, used by the app and the guardian web page.
 
 The server (bot.py) mounts this with:
-    app.include_router(accounts_api.router(accounts, reminders_for))
-where reminders_for(person_id) returns that person's Reminders store.
+    app.include_router(accounts_api.router(accounts, reminders_for, chats_for, summarize))
+where reminders_for(person_id) returns that person's Reminders store,
+chats_for(person_id) their ChatLog, and summarize(person_id, day, language)
+writes the guardian's daily summary (async).
 
 Every route except login and setup needs "Authorization: Bearer <token>".
 A login only ever reaches the people it looks after.
@@ -39,6 +41,19 @@ class Setup(BaseModel):
     password: str
 
 
+class GuardianLink(BaseModel):
+    relation: str
+    person_username: str
+    person_password: str
+
+
+class GuardianSetup(GuardianLink):
+    name: str
+    phone: str
+    username: str
+    password: str
+
+
 class Changes(BaseModel):
     language: str | None = None
     name: str | None = None
@@ -54,7 +69,7 @@ class NewReminder(BaseModel):
     repeat: str = "once"
 
 
-def router(accounts: Accounts, reminders_for) -> APIRouter:
+def router(accounts: Accounts, reminders_for, chats_for, summarize) -> APIRouter:
     r = APIRouter(prefix="/api")
 
     def fail(e: Exception, code=400):
@@ -116,6 +131,35 @@ def router(accounts: Accounts, reminders_for) -> APIRouter:
             fail(e)
         return {"token": token, **accounts.who(token), "person": p}
 
+    @r.post("/guardian/setup")
+    def guardian_setup(body: GuardianSetup):
+        """First-time guardian: their name, phone and relation, their own
+        login, and the person's login once, to link them."""
+        if not body.name.strip():
+            fail(AccountError("please give your name"))
+        try:
+            accounts.add_login(body.username, body.password, role="guardian", people=[],
+                               name=body.name, phone=body.phone.strip())
+            try:
+                accounts.link(body.username.strip().lower(), body.person_username,
+                              body.person_password, body.relation)
+            except AccountError:
+                accounts.delete_login(body.username)
+                raise
+            token = accounts.sign_in(body.username, body.password)
+        except AccountError as e:
+            fail(e)
+        return {"token": token, **accounts.who(token)}
+
+    @r.post("/guardian/link")
+    def guardian_link(body: GuardianLink, authorization: str | None = Header(None)):
+        m = me(authorization)
+        try:
+            accounts.link(m["username"], body.person_username, body.person_password, body.relation)
+        except AccountError as e:
+            fail(e)
+        return accounts.who((authorization or "").removeprefix("Bearer ").strip())
+
     @r.get("/me")
     def get_me(authorization: str | None = Header(None)):
         m = me(authorization)
@@ -151,5 +195,26 @@ def router(accounts: Accounts, reminders_for) -> APIRouter:
             return store.add(body.what, when, body.repeat)
         except ReminderError as e:
             fail(e)
+
+    @r.get("/people/{pid}/chats")
+    def chats(pid: str, day: str | None = None, authorization: str | None = Header(None)):
+        """One day of the conversation log, oldest first, and the days there are."""
+        reachable(authorization, pid)
+        log = chats_for(pid)
+        day = day or log.today()
+        return {"day": day, "days": log.days(), "entries": log.day(day)}
+
+    @r.get("/people/{pid}/summary")
+    async def day_summary(pid: str, day: str | None = None, lang: str = "en-IN",
+                          authorization: str | None = Header(None)):
+        reachable(authorization, pid)
+        log = chats_for(pid)
+        day = day or log.today()
+        if not log.day(day):
+            return {"day": day, "text": None}
+        try:
+            return {"day": day, "text": await summarize(pid, day, lang)}
+        except Exception as e:  # the log is still there to read
+            fail(RuntimeError(f"summary not ready: {e}"), 503)
 
     return r

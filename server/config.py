@@ -134,6 +134,7 @@ def load(settings_path: Path = HERE / "settings.toml", profile_name: str | None 
                           "store": settings["voice"]["store"].format(profile=key)}}
     settings["reminders"] = {**settings["reminders"],
                              "store": settings["reminders"]["store"].format(profile=key)}
+    settings["chats"] = {**settings["chats"], "folder": settings["chats"]["folder"].format(profile=key)}
     if profile.get("features", {}).get("class_notes"):
         _need(settings, "classes.folder", settings_path)
         settings["classes"] = {**settings["classes"],

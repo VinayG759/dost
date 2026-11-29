@@ -55,9 +55,11 @@ from pipecat.services.sarvam.stt import SarvamSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
 from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPIWebsocketTransport
+from anthropic import AsyncAnthropic
 from sarvamai import SarvamAI
 
 import accounts_api
+import chatlog
 import classes
 import config
 import family
@@ -117,6 +119,7 @@ class Profile:
         self.refresh(person)
         settings = self.config.settings
         self.store = Reminders(DATA / settings["reminders"]["store"], self.tz)
+        self.chats = chatlog.ChatLog(DATA / settings["chats"]["folder"], self.tz)
         self.voice = voiceprint.OwnerVoice(DATA / settings["voice"]["store"], EMBEDDER,
                                            settings["voice"]["threshold"])
         self.gate = None  # set while a conversation is live, for the page
@@ -163,6 +166,34 @@ def reminders_for(pid: str) -> Reminders:
     return profile_for(pid).store
 
 
+def chats_for(pid: str) -> chatlog.ChatLog:
+    return profile_for(pid).chats
+
+
+async def summarize(pid: str, day: str, language: str) -> str:
+    """The guardian's daily summary (prompts/summary.md), written by Claude
+    from the day's log in the guardian's language, cached until the log grows."""
+    p = profile_for(pid)
+    cached = p.chats.cached_summary(day, language)
+    if cached:
+        return cached
+    cs = SETTINGS["chats"]
+    name = p.person["name"] if p.person else p.config.profile["user"].get("name", pid)
+    prompt = (HERE / cs["summary_prompt"]).read_text(encoding="utf-8").format(
+        name=name, language_name=SETTINGS["languages"].get(language, "English"),
+        log=chatlog.as_text(p.chats.day(day), name))
+    reply = await AsyncAnthropic(api_key=os.environ["ANTHROPIC_API_KEY"]).messages.create(
+        model=cs["summary_model"], max_tokens=cs["summary_max_tokens"],
+        messages=[{"role": "user", "content": prompt}],
+        **SETTINGS["models"].get(cs["summary_model"], {}))  # e.g. thinking off, as for replies
+    text = "".join(b.text for b in reply.content if b.type == "text").strip()
+    if not text:
+        raise RuntimeError(f"empty summary (stop reason {reply.stop_reason})")
+    p.chats.save_summary(day, language, text)
+    logger.info(f"CHATLOG summary written for {pid} {day} ({language})")
+    return text
+
+
 def missing_keys() -> list[str]:
     return [k for k in KEYS if not os.environ.get(k)]
 
@@ -172,7 +203,7 @@ app = FastAPI()
 # page so the mic works) and calls this server from there.
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost", "https://localhost", "capacitor://localhost"],
                    allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
-app.include_router(accounts_api.router(ACCOUNTS, reminders_for))
+app.include_router(accounts_api.router(ACCOUNTS, reminders_for, chats_for, summarize))
 
 
 @app.get("/api/dost/state")
@@ -327,7 +358,7 @@ def turns(st: dict, context: LLMContext) -> LLMContextAggregatorPair:
     )
 
 
-def pipeline_task(st: dict, pipeline: Pipeline) -> PipelineTask:
+def pipeline_task(st: dict, pipeline: Pipeline, observers=()) -> PipelineTask:
     latency = UserBotLatencyObserver()
 
     @latency.event_handler("on_latency_measured")
@@ -346,7 +377,7 @@ def pipeline_task(st: dict, pipeline: Pipeline) -> PipelineTask:
             audio_in_sample_rate=st["audio"]["in_rate"],
             audio_out_sample_rate=st["audio"]["out_rate"],
         ),
-        observers=[latency],
+        observers=[latency, *observers],
     )
 
 
@@ -366,6 +397,8 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
 
     async def notify(data: dict):
         # Tells the app (RTVI server message): reminder_due, reminder_closed, call...
+        if data["type"] == "reminder_due":  # Dost spoke first: the guardian's log shows it
+            p.chats.action("reminder_due", {"what": data["what"]})
         if task:
             await task.queue_frames([RTVIServerMessageFrame(data=data)])
 
@@ -379,6 +412,16 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
                     min_chars=st["wake"]["min_chars"])
     p.gate = gate
     aggregators = turns(st, context)
+
+    # The guardian's log (chatlog.py): what reached Claude, what Dost said
+    # (only what was played), and every tool it ran.
+    @aggregators.user().event_handler("on_user_turn_stopped")
+    async def on_user_said(aggregator, strategy, message):
+        p.chats.said("user", message.content)
+
+    @aggregators.assistant().event_handler("on_assistant_turn_stopped")
+    async def on_dost_said(aggregator, message):
+        p.chats.said("dost", message.content)
 
     def talked():
         if p.person:  # the guardian sees when they last talked (decision 37)
@@ -410,7 +453,7 @@ async def run_bot(transport, websocket: WebSocket, p: Profile):
             aggregators.assistant(),  # stores only what was actually played
         ]
     )
-    task = pipeline_task(st, pipeline)
+    task = pipeline_task(st, pipeline, observers=[chatlog.ToolLog(p.chats)])
     p.live = (websocket, task)
 
     clock = None
