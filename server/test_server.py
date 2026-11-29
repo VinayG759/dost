@@ -229,3 +229,12 @@ def test_claude_settings_from_the_toml_are_real_config_objects(monkeypatch):
     llm = bot.claude(st, "prompt")
     thinking = llm._settings.thinking
     assert thinking.model_dump(exclude_unset=True) == st["models"][st["llm"]["model"]]["thinking"]
+
+
+def test_the_prompt_is_cached_so_replies_start_sooner(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    import bot
+    st = config.load().settings
+    assert bot.claude(st, "prompt")._settings.enable_prompt_caching is True
+    setup = config.load(profile_name="setup").settings
+    assert bot.claude(setup, "prompt")._settings.enable_prompt_caching is True

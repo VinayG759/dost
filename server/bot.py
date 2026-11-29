@@ -186,7 +186,7 @@ async def summarize(pid: str, day: str, language: str) -> str:
     reply = await AsyncAnthropic(api_key=os.environ["ANTHROPIC_API_KEY"]).messages.create(
         model=cs["summary_model"], max_tokens=cs["summary_max_tokens"],
         messages=[{"role": "user", "content": prompt}],
-        **SETTINGS["models"].get(cs["summary_model"], {}))  # e.g. thinking off, as for replies
+        thinking=cs["summary_thinking"])
     text = "".join(b.text for b in reply.content if b.type == "text").strip()
     if not text:
         raise RuntimeError(f"empty summary (stop reason {reply.stop_reason})")

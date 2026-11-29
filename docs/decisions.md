@@ -75,6 +75,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 51. **Dost keeps the language of the last conversation** (29 Nov, Tharun, after his phone test where an English account was answered in Hindi): it speaks that language from the first word. If the person speaks another language or asks for one, Dost asks which they want and switches only after their yes; the choice is saved to their account, so the next conversation continues in it. For blind users and students; older people keep the language from setup (decision 2).
 52. **Longer pauses before Dost replies** (29 Nov, Tharun): Dost waits 0.8 s of quiet (was 0.2 s) before deciding someone has finished, so a pause mid-answer doesn't cut them into pieces. `turns.pause_secs` in `settings.toml`.
 53. **After a phone call, Dost listens again** (29 Nov, Tharun): when the person comes back to the app, the conversation restarts by itself; never while the call is on screen.
+54. **Faster replies without losing quality** (29 Nov, Tharun): the system prompt is cached with Anthropic (`enable_prompt_caching` in `settings.toml`), so Claude doesn't reread Ajji's style guide every turn. Same model, same prompt.
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).
