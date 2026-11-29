@@ -476,7 +476,6 @@ async function render() {
   document.body.classList.remove("dark");
   useMode(GUARDIAN_ROUTES.includes(route) ? "guardian" : "senior");
   if (route !== "home" && route !== "voicesetup") conversation.stop();
-  if (!navigator.onLine) { app.innerHTML = `<main><div class="banner attention">${icon("alert")}${t("offline")}</div></main>`; return; }
   try {
     if (!route) { if (token && (await loadMe())) return go("home"); return go("voicesetup"); }
     if (route === "guardian" && token && (await loadMe())) return go("people");
@@ -663,6 +662,4 @@ app.addEventListener("click", async (e) => {
 });
 
 window.addEventListener("hashchange", render);
-window.addEventListener("online", render);
-window.addEventListener("offline", render);
 fetch("./strings.json").then((r) => r.json()).then((s) => { STR = s; render(); });
