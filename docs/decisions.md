@@ -80,6 +80,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 56. **Dost speaks a little slower** (29 Nov, Tharun): voice pace 0.9 instead of 1.0, so older and blind users can follow without it sounding dragged. Same voice (decision 29).
 57. **Questions and feelings are clear from the words** (29 Nov, Tharun; for decision 29's open problem): Sarvam's voice reads tone from the text and has no setting for it, so a question goes last and ends with the tag people really say ("right?", "ना?", "ಅಲ್ವಾ?"), statements end plainly, and Dost shows feeling with one small natural word ("Oh, nice!", "ಅಯ್ಯೋ"). In `prompts/speech.md`.
 58. **The app moves smoothly** (29 Nov, Tharun): a new screen fades and rises in, its parts ease in one after another, the reminder and call screens fade in, chat lines pop in, and buttons answer a touch at once. A redraw of the same screen stays still, and everything is off when the phone asks for reduced motion.
+59. **A clear request switches the language at once** (29 Nov, Tharun's phone test): "talk in English" is their yes, so Dost switches straight away; it asks first only when someone just starts speaking another language. Replaces part of decision 51.
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).

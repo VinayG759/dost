@@ -48,6 +48,7 @@ def test_the_prompt_asks_before_switching():
     for name in ("blind", "student"):
         prompt = config.load(profile_name=name).system_prompt
         assert "switch_language only after their yes" in prompt
+        assert "that is their yes: call switch_language straight away" in prompt  # a clear ask switches at once
 
 
 def test_a_pause_mid_answer_is_not_the_end_of_the_turn():
