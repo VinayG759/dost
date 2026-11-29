@@ -63,6 +63,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 39. **No UI is built before Vinay approves its design** (29 Nov, Vinay). Sara shows the screens first; building starts after agreement.
 40. **Setup order when anyone opens Dost** (29 Nov, Vinay): (1) Dost asks **by voice which language they prefer**; (2) from then on everything is in that language only; (3) Dost asks who will use it; (4) a **blind or low-vision user does the whole setup by voice** (name, Dost's name, family to call, voice learning); an older person (Ajji) or a student gets the **normal on-screen setup**, in the chosen language. Users can give Dost any name (decision 5).
 41. **Colour palette** (29 Nov, Vinay's second image; the red palette was rejected): darkest teal #003135, dark teal #024950, rust #964734, teal #0FA4AF, light aqua #AFDDE5. Sara's use: dark teal is Dost's main colour; rust only means "needs attention" (missed reminder, end call); bright teal only for large shapes (too faint for small text on white); backgrounds a very pale aqua (#EEF6F7) with white cards; blind screens are white and light aqua on darkest teal.
+42. **Hosting: Railway and Vercel** (29 Nov, Vinay). The keys go on the hosted server and stay there until at least 2 Dec. Sara may install the Android build tools on the laptop (about 3–5 GB).
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).
