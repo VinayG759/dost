@@ -61,7 +61,7 @@ Every decision Vinay has made about Dost, in one place. **Every deliverable (sub
 37. **Round 2 also ships an Android app with a download link** (29 Nov, Vinay, Sara's scope): a one-time account setup at first launch (language, family contacts, permissions, the owner's voice), a ready-made account for Ajji with login details, calling family by voice, and one guardian dashboard covering all three users. The demo video shows the app, says what a web app can't do, and gives the download link. The docker-compose web version stays for the judges' required run.
 38. **Depth over breadth: Ajji and blind users first, built completely with no loose ends** (29 Nov, Vinay). The student keeps today's class mode and nothing more for now.
 39. **No UI is built before Vinay approves its design** (29 Nov, Vinay). Sara shows the screens first; building starts after agreement.
-40. **Setup starts with a spoken question: who will use Dost?** (29 Nov, Vinay). A blind or low-vision user does the whole setup **by voice** (name, language, Dost's name, family to call, voice learning). An older person (Ajji) or a student is set up on normal screens, usually by family. Users can give Dost any name at setup (decision 5).
+40. **Setup order when anyone opens Dost** (29 Nov, Vinay): (1) Dost asks **by voice which language they prefer**; (2) from then on everything is in that language only; (3) Dost asks who will use it; (4) a **blind or low-vision user does the whole setup by voice** (name, Dost's name, family to call, voice learning); an older person (Ajji) or a student gets the **normal on-screen setup**, in the chosen language. Users can give Dost any name (decision 5).
 
 ## Repo
 25. GitHub repo `VinayG759/dost` is public, with real family details. Vinay's choice (13 Nov).
