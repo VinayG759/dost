@@ -25,6 +25,8 @@ const ICONS = {
   check: '<path d="M5 12l5 5L20 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="m15 18-6-6 6-6"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>', clock: '<path d="M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  swap: '<path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7"/>',
+  family: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
   alert: '<path d="M12 8v5M12 16h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
 };
 const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ""}</svg>`;
@@ -36,7 +38,25 @@ const store = {
   set(k, v) { try { localStorage.setItem("dost." + k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem("dost." + k); } catch {} },
 };
-let STR = {}, lang = store.get("lang", null), token = store.get("token", null), me = null;
+// Two sides on one device (Tharun, 29 Nov): the person's own Dost, which the app
+// always opens on, and the guardian view. Each keeps its own login, so a son
+// checking on his father's phone never signs his father out.
+const GUARDIAN_ROUTES = ["guardian", "gsetup", "glink", "people", "person"];
+const TOKEN_KEY = { senior: "token", guardian: "gtoken" };
+// Each side has its own language too: a son can read English while his father's Dost speaks Kannada.
+const LANG_KEY = { senior: "lang", guardian: "glang" };
+let STR = {}, lang = store.get("lang", null), mode = "senior", token = store.get("token", null), me = null;
+let gdraft = store.get("gdraft", {});  // guardian setup in progress (never the passwords)
+const gpass = {};  // passwords typed during guardian setup, in memory only
+function useMode(m) { if (m === mode) return; mode = m; token = store.get(TOKEN_KEY[m], null); lang = store.get(LANG_KEY[m], null); me = null; }
+function setLang(code) { lang = code; store.set(LANG_KEY[mode], code); }
+// The languages the screens are written in (strings.json), for the guardian's choice.
+function langPicker() {
+  const shown = LANGS.filter((l) => STR[l.key] && (l.key !== "en" || l.code === "en-IN"));
+  const cur = lang || "en-IN";
+  return `<div class="chips" role="group" aria-label="${t("language")}">${shown.map((l) => `<button class="chip" data-lang="${l.code}" aria-pressed="${l.code === cur}">${l.native}</button>`).join("")}</div>`;
+}
+function keepToken(tk, m = mode) { store.set(TOKEN_KEY[m], tk); if (m === mode) token = tk; }
 let draft = store.get("draft", { family: [] });
 const app = document.getElementById("app");
 // Where the Dost server is. Empty on the web (same address); the Android app sets it in config.js.
@@ -121,7 +141,7 @@ const conversation = {
     try {
       this.live = await startDost({
         user: opts.user, token, setup: opts.setup, server: BASE ? new URL(BASE) : undefined,
-        onUser: opts.onUser, onDost: opts.onDost, onSpoken: opts.onSpoken,
+        onUser: opts.onUser, onDost: opts.onDost, onSpeaking: opts.onSpeaking, onSpoken: opts.onSpoken,
         onState: (state) => { opts.onState(state); if (state === "ready") this.retryIn = 2000; if (state === "ended" || state === "error") this.dropped(opts); },
         onMessage: (m) => this.message(m, opts),
       });
@@ -173,18 +193,29 @@ function showCall(m) {
     <h1 class="center">${esc(m.name)}</h1><p class="center muted">${t("calling")}</p>
     <button class="btn danger" data-act="hangup" style="margin-top: auto">${icon("hangup")}${t("endCall")}</button>`;
   document.body.append(overlay);
-  overlay.querySelector("[data-act=hangup]").onclick = hideOverlay;
-  conversation.stop(); // free the mic for the phone call
-  placeCall(m.phone).catch(() => {}).finally(() => setTimeout(hideOverlay, 4000));
+  const close = () => { hideOverlay(); resumeDost(); };
+  overlay.querySelector("[data-act=hangup]").onclick = close;
+  conversation.stop(); activity("idle"); // free the mic for the phone call
+  placeCall(m.phone).catch(() => {}).finally(() => setTimeout(close, 4000));
 }
+// After a call (or any time the app comes back to the front), Dost listens again.
+// Never while the call is on screen: the page is hidden then, and the mic is the call's.
+function resumeDost() {
+  const onHome = location.hash.slice(1).split("/")[0] === "home";
+  if (onHome && !document.hidden && !overlay && !conversation.wanted) render();
+}
+document.addEventListener("visibilitychange", resumeDost);
 
 // ---- screens ----
 const screens = {
   voicesetup() {
     document.body.classList.add("dark");
-    return `<main aria-live="polite"><div class="orb listening">${icon("mic")}</div><div class="chat" id="chat"></div>
-      <p class="center muted" id="setupstate">${t("connecting")}</p>
-      <a class="center" href="#signin" style="color: var(--aqua); font-weight: 600; margin-top: auto">${t("haveAccount")}</a></main>`;
+    return `<main class="fit" aria-live="polite"><div class="top appbar"><b class="brand">Dost</b>
+        <a class="barlink" href="#signin">${t("signIn")}</a></div>
+      <div class="orb small live listening" id="orb"><span class="ring" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>${icon("mic")}</div>
+      <div class="chat" id="chat"></div>
+      <div class="status"><p class="center muted" id="setupstate">${t("connecting")}</p><div class="activity" id="activity" data-state="idle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <a class="switch" href="#guardian">${icon("swap")}${t("imGuardian")}</a></main>`;
   },
   about() {
     return `<main>${steps(1)}<h1>${t("aboutTitle")}</h1>
@@ -224,72 +255,176 @@ const screens = {
     return `<main><div class="orb">${icon("mic")}</div><h1 class="center">Dost</h1>
       <div class="card"><label class="field">${t("username")}<input id="s-user" autocapitalize="off" autocomplete="username"></label>
       <label class="field">${t("password")}<input id="s-pass" type="password" autocomplete="current-password"></label>
-      <p class="hint" id="err" role="alert"></p><button class="btn" data-act="signin">${t("signIn")}</button></div>
-      <button class="btn ghost" data-go="voicesetup">${t("setUpNew")}</button><p class="center small muted">${t("guardianHint")}</p></main>`;
+      <p class="hint" id="err" role="alert"></p><button class="btn" data-act="signin">${t("signIn")}</button>
+      <button class="btn ghost" data-go="voicesetup/signin">${icon("mic")}${t("signInByVoice")}</button></div>
+      <button class="btn ghost" data-go="voicesetup">${t("setUpNew")}</button>
+      <a class="switch push" href="#guardian">${icon("swap")}${t("imGuardian")}</a></main>`;
   },
   home() {
     const p = me && me.people && me.people[0];
     if (!p) return screens.signin();
     const blind = p.kind === "blind";
     document.body.classList.toggle("dark", blind);
-    const nx = p.next;
-    return `<main>
-      <div class="top"><span class="small muted">${new Date().toLocaleDateString(lang || "en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
+    const nx = p.next, h = new Date().getHours();
+    const hello = t(h < 12 ? "greetMorning" : h < 17 ? "greetAfternoon" : "greetEvening", { name: esc(p.call_them || p.name) });
+    return `<main class="fit home">
+      <div class="top appbar"><span class="grow"><span class="eyebrow">${new Date().toLocaleDateString(lang || "en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
+          <b class="hello">${hello}</b></span>
         <a class="iconbtn" href="#settings/${esc(p.id)}" aria-label="${t("settings")}">${icon("gear")}</a></div>
-      <div class="orb" id="orb">${icon("moon")}</div>
-      <h1 class="center" style="font-size: ${blind ? 40 : 30}px">${t("say", { name: esc(p.dost_name) })}</h1>
-      <p class="center muted" id="hstate" aria-live="polite">${t("connecting")}</p>
-      <div class="card"><span class="eyebrow">${t("next_")}</span>
-        ${nx ? `<div class="row"><span class="icon">${icon("pill")}</span><span class="grow"><b style="font-size: 22px">${esc(nx.what)}</b><br><span class="muted">${fmt(nx.due)}${nx.repeat === "daily" ? " · " + t("daily") : ""}</span></span></div>` : `<p class="muted">${t("nothingNext")}</p>`}</div>
-      <div class="stats"><div class="stat"><b>${p.done_today}</b><span class="small muted">${t("doneToday")}</span></div>
-        <div class="stat"><b>${esc(p.last_talked || "—")}</b><span class="small muted">${t("lastTalked")}</span></div></div>
+      <section class="hero">
+        <div class="orb live" id="orb"><span class="ring" aria-hidden="true"></span><span class="ring" aria-hidden="true"></span>${icon("moon")}</div>
+        <h1 class="center say${blind ? " big" : ""}">${t("say", { name: esc(p.dost_name) })}</h1>
+        <div class="status"><p class="state" id="hstate" aria-live="polite">${t("connecting")}</p><div class="activity" id="activity" data-state="idle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+      </section>
+      <div class="card next"><span class="tile">${icon(nx ? "pill" : "bell")}</span>
+        <span class="grow"><span class="eyebrow">${t("next_")}</span>
+          ${nx ? `<b class="what">${esc(nx.what)}</b><span class="muted small">${fmt(nx.due)}${nx.repeat === "daily" ? " · " + t("daily") : ""}</span>` : `<b class="what quiet">${t("nothingNext")}</b>`}</span></div>
+      <div class="stats"><div class="stat">${icon("check")}<span><b>${p.done_today}</b><span class="small muted">${t("doneToday")}</span></span></div>
+        <div class="stat">${icon("clock")}<span><b>${esc(p.last_talked || "—")}</b><span class="small muted">${t("lastTalked")}</span></span></div></div>
+      <a class="switch quiet push" href="#guardian">${icon("family")}${t("imGuardian")}</a>
     </main>`;
   },
   people() {
     const ppl = (me && me.people) || [];
-    return `<main class="wide"><div class="top"><h1>${t("peopleTitle")}</h1>
-        <div class="row"><a class="iconbtn" href="#voicesetup" aria-label="${t("setUpNew")}">${icon("plus")}</a><button class="iconbtn" data-act="signout" aria-label="${t("signOut")}">${icon("back")}</button></div></div>
+    return `<main class="wide"><div class="top appbar"><span class="grow"><span class="eyebrow">${t("guardianTitle")}${me.name ? " · " + esc(me.name) : ""}</span><h1>${t("peopleTitle")}</h1></span>
+        <div class="row"><a class="iconbtn" href="#glink" aria-label="${t("linkPerson")}">${icon("plus")}</a></div></div>
       ${ppl.filter((p) => p.no_answer).map((p) => `<div class="banner">${icon("clock")}<span><b>${esc(p.name)}</b>: ${p.no_answer} ${t("noAnswer")}</span></div>`).join("")}
       <div class="cards">${ppl.map((p) => `<a class="card" href="#person/${esc(p.id)}" style="text-decoration: none; color: inherit">
         <div class="row"><span class="avatar">${esc(p.name[0])}</span><span class="grow"><b style="font-size: 18px">${esc(p.name)}</b><br><span class="small muted">${t("kind_" + p.kind)} · ${esc(langName(p.language))} · "${esc(p.dost_name)}"</span></span>${icon("chevron")}</div>
         <div class="grid2" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
           <div class="stat"><b>${p.done_today}</b><span class="small muted">${t("doneToday")}</span></div>
           <div class="stat"><b>${p.no_answer}</b><span class="small muted">${t("noAnswer")}</span></div>
-          <div class="stat"><b>${esc(p.last_talked || "—")}</b><span class="small muted">${t("lastTalked")}</span></div></div></a>`).join("")}</div></main>`;
+          <div class="stat"><b>${esc(p.last_talked || "—")}</b><span class="small muted">${t("lastTalked")}</span></div></div></a>`).join("")}</div>
+      ${ppl.length ? "" : `<a class="btn" href="#glink">${icon("plus")}${t("linkPerson")}</a>`}
+      <div class="push" style="display: flex; flex-direction: column; gap: 10px">
+        <span class="eyebrow">${t("language")}</span>${langPicker()}
+        <a class="switch" href="#">${icon("swap")}${t("backToDost")}</a>
+        <button class="btn ghost" data-act="signout">${t("signOut")}</button></div></main>`;
   },
-  async person(pid, tab = "today") {
+  async person(pid, tab = "today", day = "") {
     const p = ((me && me.people) || []).find((x) => x.id === pid);
     if (!p) return screens.people();
-    const r = await api(`/api/people/${encodeURIComponent(pid)}/reminders`);
-    const tabs = ["today", "reminders", "family", "settings"].map((k) => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${t(k)}</button>`).join("");
+    const tabs = ["today", "log", "reminders", "family"].map((k) => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${t(k)}</button>`).join("");
     let body = "";
     if (tab === "today") {
-      const today = new Date().toISOString().slice(0, 10);
-      const rows = [...r.history.filter((h) => h.done_at.slice(0, 10) === today).map((h) => ({ time: fmt(h.done_at, true), what: h.what, pill: `<span class="pill done">${t("allowed")}</span>` })),
-        ...r.upcoming.map((u) => ({ time: fmt(u.due, true), what: u.what, pill: `<span class="pill">${u.status === "no answer" ? t("noAnswer") : u.repeat === "daily" ? t("daily") : t("once")}</span>` }))];
-      body = `<ul class="list">${rows.map((x) => `<li><b style="width: 64px" class="small">${esc(x.time)}</b><span class="grow">${esc(x.what)}</span>${x.pill}</li>`).join("") || `<li class="muted">—</li>`}</ul>`;
+      const r = await api(`/api/people/${encodeURIComponent(pid)}/reminders`);
+      const today = localDay();
+      const rows = [...r.history.filter((h) => h.done_at.slice(0, 10) === today).map((h) => ({ at: h.done_at, what: h.what, pill: `<span class="pill done">${t("allowed")}</span>` })),
+        ...r.upcoming.filter((u) => u.due.slice(0, 10) === today || u.status === "no answer").map((u) => ({ at: u.due, what: u.what, pill: u.status === "no answer" ? `<span class="pill no">${t("noAnswer")}</span>` : `<span class="pill">${u.repeat === "daily" ? t("daily") : t("once")}</span>` }))]
+        .sort((a, b) => a.at.localeCompare(b.at));
+      body = `<section class="card summary" aria-live="polite"><span class="eyebrow">${t("summaryTitle")}</span><p id="summary" class="muted">${t("summaryWriting")}</p>
+          <a href="#person/${esc(pid)}/log" style="font-weight: 600">${t("readLog")} →</a></section>
+        ${p.no_answer ? `<div class="banner attention">${icon("clock")}<span>${p.no_answer} ${t("noAnswer")}</span></div>` : ""}
+        <span class="eyebrow">${t("remindersToday")}</span>
+        <ul class="list">${rows.map((x) => `<li><b style="width: 72px" class="small">${esc(fmt(x.at, true))}</b><span class="grow">${esc(x.what)}</span>${x.pill}</li>`).join("") || `<li class="muted">—</li>`}</ul>`;
+    } else if (tab === "log") {
+      const c = await api(`/api/people/${encodeURIComponent(pid)}/chats${day ? "?day=" + encodeURIComponent(day) : ""}`);
+      const days = c.days.includes(c.day) ? c.days : [c.day, ...c.days];
+      body = `<div class="days" role="group">${days.slice(0, 14).map((d) => `<button class="chip" aria-pressed="${d === c.day}" data-day="${esc(d)}">${esc(dayName(d))}</button>`).join("")}</div>
+        <div class="log">${c.entries.map((e) => logEntry(e, p)).join("") || `<p class="muted">${t("logEmpty")}</p>`}</div>`;
     } else if (tab === "reminders") {
+      const r = await api(`/api/people/${encodeURIComponent(pid)}/reminders`);
       body = `<div class="card"><h2>${t("addReminder")}</h2>
         <label class="field">${t("what")}<input id="r-what" placeholder="BP maatre"></label>
         <div class="grid2"><label class="field">${t("day")}<select id="r-day"><option value="tomorrow">${t("tomorrow")}</option><option value="today">${t("todayWord")}</option></select></label>
         <label class="field">${t("time")}<input id="r-time" type="time" value="08:30"></label></div>
         <label class="field">${t("repeat")}<select id="r-repeat"><option value="daily">${t("daily")}</option><option value="once">${t("once")}</option></select></label>
         <p class="hint" id="err" role="alert"></p><button class="btn" data-act="add-reminder" data-pid="${esc(pid)}">${icon("plus")}${t("add")}</button></div>
-        <ul class="list">${r.upcoming.map((u) => `<li><b class="small" style="width: 110px">${esc(fmt(u.due))}</b><span class="grow">${esc(u.what)}</span></li>`).join("")}</ul>`;
+        <ul class="list">${r.upcoming.map((u) => `<li><b class="small" style="width: 110px">${esc(fmt(u.due))}</b><span class="grow">${esc(u.what)}</span>${u.status === "no answer" ? `<span class="pill no">${t("noAnswer")}</span>` : ""}</li>`).join("") || `<li class="muted">—</li>`}</ul>`;
     } else if (tab === "family") {
       body = `<ul class="list">${p.family.map((f) => `<li><span class="avatar">${esc(f.name[0])}</span><span class="grow"><b>${esc(f.name)}</b><br><span class="small muted">${esc(f.relation)} · ${esc(f.phone)}</span></span></li>`).join("") || `<li class="muted">—</li>`}</ul>`;
     } else {
       body = settingsForm(p);
     }
-    return `<main class="wide"><div class="row"><a class="iconbtn" href="#people" aria-label="${t("back")}">${icon("back")}</a><span class="grow"><h1>${esc(p.name)}</h1><span class="small muted">${esc(langName(p.language))} · "${esc(p.dost_name)}"</span></span></div>
-      <div class="tabs" role="tablist" data-pid="${esc(pid)}">${tabs}</div>${body}</main>`;
+    return `<main class="wide"><div class="row appbar"><a class="iconbtn" href="#people" aria-label="${t("back")}">${icon("back")}</a>
+        <span class="avatar">${esc(p.name[0])}</span>
+        <span class="grow"><h1 style="font-size: 22px">${esc(p.name)}</h1><span class="small muted">${t("kind_" + p.kind)} · ${esc(langName(p.language))} · "${esc(p.dost_name)}"</span></span>
+        <a class="iconbtn" href="#person/${esc(pid)}/settings" aria-label="${t("settings")}">${icon("gear")}</a></div>
+      ${tab === "settings" ? "" : `<div class="tabs" role="tablist" data-pid="${esc(pid)}">${tabs}</div>`}${body}</main>`;
+  },
+  guardian() {
+    return `<main><div class="row appbar"><a class="iconbtn" href="#" aria-label="${t("backToDost")}">${icon("back")}</a><span class="eyebrow">${t("guardianTitle")}</span></div>
+      <div class="orb" style="width: 140px; height: 140px">${icon("family")}</div>
+      <h1 class="center">${t("guardianTitle")}</h1><p class="center muted">${t("guardianSub")}</p>
+      <div style="display: flex; justify-content: center">${langPicker()}</div>
+      <div class="card"><label class="field">${t("username")}<input id="s-user" autocapitalize="off" autocomplete="username"></label>
+        <label class="field">${t("password")}<input id="s-pass" type="password" autocomplete="current-password"></label>
+        <p class="hint" id="err" role="alert"></p><button class="btn" data-act="gsignin">${t("signIn")}</button></div>
+      <button class="btn ghost" data-go="gsetup/1">${t("gFirstTime")}</button>
+      <a class="switch push" href="#">${icon("swap")}${t("backToDost")}</a></main>`;
+  },
+  gsetup(step = "1") {
+    const head = (n, title, sub) => `<div class="row appbar"><a class="iconbtn" href="#${n === 1 ? "guardian" : "gsetup/" + (n - 1)}" aria-label="${t("back")}">${icon("back")}</a>
+      <div class="grow"><div class="steps">${[1, 2, 3].map((i) => `<div class="${i <= n ? "on" : ""}"></div>`).join("")}</div></div></div>
+      <p class="eyebrow">${t("gStep", { n })}</p><h1>${title}</h1><p class="muted">${sub}</p>`;
+    if (step === "1") return `<main>${head(1, t("gAboutTitle"), t("gAboutSub"))}
+      <label class="field">${t("yourName")}<input id="g-name" value="${esc(gdraft.name || "")}" autocomplete="name"></label>
+      <label class="field">${t("yourPhone")}<input id="g-phone" type="tel" inputmode="tel" value="${esc(gdraft.phone || "")}" autocomplete="tel"></label>
+      ${relationPicker(gdraft.relation)}
+      <p class="hint" id="err" role="alert"></p>
+      <button class="btn push" data-act="g1">${t("next")}</button></main>`;
+    if (step === "2") return `<main>${head(2, t("gLinkTitle"), t("gLinkSub"))}
+      <div class="card"><label class="field">${t("theirUsername")}<input id="g-puser" value="${esc(gdraft.person_username || "")}" autocapitalize="off" autocomplete="off"></label>
+        <label class="field">${t("theirPassword")}<input id="g-ppass" type="password" autocomplete="off"></label></div>
+      ${gdraft.name ? `<p class="note">${esc(t("knownAs", { name: gdraft.name, relation: gdraft.relation || "" }))}</p>` : ""}
+      <p class="hint" id="err" role="alert"></p>
+      <button class="btn push" data-act="g2">${t("next")}</button></main>`;
+    return `<main>${head(3, t("gLoginTitle"), t("gLoginSub"))}
+      <label class="field">${t("username")}<input id="g-user" value="${esc(gdraft.username || "")}" autocapitalize="off" autocomplete="username"></label>
+      <label class="field">${t("password")}<input id="g-pass" type="password" autocomplete="new-password"></label>
+      <p class="hint" id="err" role="alert"></p>
+      <button class="btn push" data-act="gcreate">${icon("check")}${t("gCreate")}</button></main>`;
+  },
+  glink() {
+    return `<main><div class="row appbar"><a class="iconbtn" href="#people" aria-label="${t("back")}">${icon("back")}</a><span class="eyebrow">${t("linkPerson")}</span></div>
+      <h1>${t("gLinkTitle")}</h1><p class="muted">${t("gLinkSub")}</p>
+      <div class="card"><label class="field">${t("theirUsername")}<input id="g-puser" autocapitalize="off" autocomplete="off"></label>
+        <label class="field">${t("theirPassword")}<input id="g-ppass" type="password" autocomplete="off"></label></div>
+      ${relationPicker("")}
+      <p class="hint" id="err" role="alert"></p>
+      <button class="btn push" data-act="glink">${icon("plus")}${t("linkPerson")}</button></main>`;
   },
   settings(pid) {
     const p = ((me && me.people) || []).find((x) => x.id === pid);
-    return p ? `<main><div class="row"><a class="iconbtn" href="#home" aria-label="${t("back")}">${icon("back")}</a><h1>${t("settings")}</h1></div>${settingsForm(p)}
+    return p ? `<main><div class="row appbar"><a class="iconbtn" href="#home" aria-label="${t("back")}">${icon("back")}</a><h1>${t("settings")}</h1></div>${settingsForm(p)}
       <button class="btn ghost" data-act="signout">${t("signOut")}</button></main>` : screens.signin();
   },
 };
+const RELATIONS = ["rel_son", "rel_daughter", "rel_spouse", "rel_grandchild", "rel_caretaker"];
+function relationPicker(current) {
+  const known = RELATIONS.find((k) => t(k) === current);
+  const other = current && !known;
+  return `<div class="field" style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600">${t("relationTo")}</span>
+    <div class="chips" role="group">${RELATIONS.map((k) => `<button class="chip" data-rel="${k}" aria-pressed="${k === known}">${t(k)}</button>`).join("")}
+      <button class="chip" data-rel="other" aria-pressed="${!!other}">${t("rel_other")}</button></div>
+    <label class="field" id="rel-other-wrap" ${other ? "" : "hidden"}>${t("relOther")}<input id="g-rel-other" value="${other ? esc(current) : ""}"></label>
+    </div>`;
+}
+function pickedRelation() {
+  const on = app.querySelector("[data-rel][aria-pressed=true]");
+  if (!on) return "";
+  return on.dataset.rel === "other" ? document.getElementById("g-rel-other").value.trim() : t(on.dataset.rel);
+}
+const localDay = () => new Date().toLocaleDateString("en-CA");  // YYYY-MM-DD, this phone's day
+function dayName(d) {
+  if (d === localDay()) return t("todayWord");
+  return new Date(d + "T12:00:00").toLocaleDateString(lang || "en-IN", { weekday: "short", day: "numeric", month: "short" });
+}
+// One line of the conversation log: what they said, what Dost said, what Dost did.
+function logEntry(e, p) {
+  const at = `<time datetime="${esc(e.at)}">${esc(fmt(e.at, true))}</time>`;
+  if (e.who !== "action") {
+    const who = e.who === "user" ? p.name : p.dost_name;
+    return `<div class="entry">${at}<div class="msg ${e.who}"><b>${esc(who)}</b>${esc(e.text)}</div></div>`;
+  }
+  const a = e.args || {}, r = e.result || {};
+  let key = "act_" + e.tool;
+  if (e.tool === "call_family" && !r.calling) key = "act_call_failed";
+  const text = STR.en[key] === undefined ? t("act_other", { tool: e.tool })
+    : t(key, { what: a.what || "", when: r.when || "", minutes: a.minutes ?? "", who: r.calling || a.who || "" });
+  const ic = e.tool === "call_family" ? "phone" : e.tool.includes("class") ? "school" : "bell";
+  return `<div class="entry">${at}<div class="msg action">${icon(ic)}<span>${esc(text)}</span></div></div>`;
+}
 function settingsForm(p) {
   return `<div class="card"><label class="field">${t("language")}<select id="st-lang">${LANGS.map((l) => `<option value="${l.code}" ${l.code === p.language ? "selected" : ""}>${l.native} · ${l.en}</option>`).join("")}</select></label>
     <label class="field">${t("dostName")}<input id="st-dost" value="${esc(p.dost_name)}"></label>
@@ -304,8 +439,18 @@ function fmt(iso, timeOnly = false) {
   return timeOnly ? d.toLocaleTimeString(lang || "en-IN", { hour: "numeric", minute: "2-digit" })
     : d.toLocaleString(lang || "en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
+// What Dost is doing, under its status line: idle, thinking (working on a reply), speaking.
+function activity(state, text) {
+  const a = document.getElementById("activity");
+  if (a) a.dataset.state = state;
+  const st = document.getElementById("hstate") || document.getElementById("setupstate");
+  if (st && text) st.textContent = text;
+}
 function err(msg) { const e = document.getElementById("err"); if (e) e.textContent = msg; }
-function signOut() { conversation.stop(); api("/api/logout", { method: "POST" }).catch(() => {}); token = null; me = null; store.del("token"); go("signin"); }
+function signOut() {
+  conversation.stop(); api("/api/logout", { method: "POST" }).catch(() => {});
+  token = null; me = null; store.del(TOKEN_KEY[mode]); go(mode === "guardian" ? "guardian" : "signin");
+}
 async function loadMe() { me = token ? await api("/api/me") : null; scheduleNotifications().catch(() => {}); return me; }
 
 // Reminders as phone notifications, so they arrive even when the app isn't on screen.
@@ -327,15 +472,18 @@ function saveDraft() { store.set("draft", draft); }
 
 // ---- router ----
 async function render() {
-  const [route, arg, arg2] = (location.hash.slice(1) || "").split("/");
+  const [route, arg, arg2, arg3] = (location.hash.slice(1) || "").split("/");
   document.body.classList.remove("dark");
+  useMode(GUARDIAN_ROUTES.includes(route) ? "guardian" : "senior");
   if (route !== "home" && route !== "voicesetup") conversation.stop();
   if (!navigator.onLine) { app.innerHTML = `<main><div class="banner attention">${icon("alert")}${t("offline")}</div></main>`; return; }
   try {
-    if (!route) { if (token && (await loadMe())) return go(me.role === "guardian" ? "people" : "home"); return go("voicesetup"); }
-    if (["home", "people", "person", "settings"].includes(route) && !me) { if (!token) return go("signin"); await loadMe(); }
+    if (!route) { if (token && (await loadMe())) return go("home"); return go("voicesetup"); }
+    if (route === "guardian" && token && (await loadMe())) return go("people");
+    if (["people", "person", "glink"].includes(route) && !me) { if (!token) return go("guardian"); await loadMe(); }
+    if (["home", "settings"].includes(route) && !me) { if (!token) return go("signin"); await loadMe(); }
     if (route === "home" || route === "voicesetup") health = await api("/api/dost/state");
-    const html = await (screens[route] || screens.voicesetup)(arg, arg2);
+    const html = await (screens[route] || screens.voicesetup)(arg, arg2, arg3);
     app.innerHTML = html;
     app.querySelector("h1")?.focus?.();
     after(route);
@@ -343,32 +491,47 @@ async function render() {
 }
 let health = { missing_keys: [] };
 function after(route) {
+  if (route === "person" && document.getElementById("summary")) {
+    const [, pid] = location.hash.slice(1).split("/"), el = document.getElementById("summary");
+    api(`/api/people/${encodeURIComponent(pid)}/summary?lang=${encodeURIComponent(lang || "en-IN")}`)
+      .then((s) => { el.textContent = s.text || t("summaryNone"); el.classList.toggle("muted", !s.text); })
+      .catch(() => { el.textContent = t("summaryFail"); });
+  }
   if (route === "home") {
     const p = me.people[0], orb = document.getElementById("orb"), st = document.getElementById("hstate");
     const words = { connecting: t("connecting"), ready: t("waiting"), ended: t("serverDown"), error: t("serverDown"), replaced: t("replaced") };
     // Without the server's keys Dost can't hear or speak: say so instead of connecting.
     if (health.missing_keys.length) { st.textContent = t("keyNotSet"); return; }
     conversation.start({ user: p.id, keepAlive: true,
-      onState: (s) => { st.textContent = words[s] || s; },
-      onUser: () => { orb.classList.add("listening"); orb.innerHTML = icon("mic"); st.textContent = t("listening"); } });
+      onState: (s) => { st.textContent = words[s] || s; if (s !== "ready") activity("idle"); },
+      onUser: () => { orb.classList.add("listening"); orb.innerHTML = icon("mic"); st.textContent = t("listening"); },
+      onMessage: (m) => {
+        if (m.type === "heard") activity("thinking", t("thinking"));
+        if (m.type === "language") { setLang(m.value); me = null; }  // the screens follow the language they chose
+      },
+      onSpeaking: () => activity("speaking", t("speaking")),
+      onSpoken: () => activity("idle", t("listening")) });
   }
   if (route === "voicesetup") {
     const chat = document.getElementById("chat"), st = document.getElementById("setupstate");
-    const add = (who, text) => { chat.insertAdjacentHTML("beforeend", `<div class="bubble ${who === "Dost" ? "dost" : "you"}"><span>${esc(who.toUpperCase())}</span>${esc(text)}</div>`); chat.lastElementChild.scrollIntoView(); };
+    const add = (who, text) => { chat.insertAdjacentHTML("beforeend", `<div class="bubble ${who === "Dost" ? "dost" : "you"}"><span>${esc(who.toUpperCase())}</span>${esc(text)}</div>`); chat.scrollTop = chat.scrollHeight; };
     if (health.missing_keys.length) { st.textContent = t("keyNotSet"); return; }
     // Where to go once Dost has finished saying its line about the step.
     let next = null;
-    conversation.start({ setup: true,
-      onUser: (x) => add("You", x), onDost: (x) => add("Dost", x),
-      onSpoken: () => { if (next) { const r = next; next = null; go(r); } },
+    const signin = location.hash.slice(1).split("/")[1] === "signin";
+    conversation.start({ setup: signin ? { signin: true, lang } : true,
+      onUser: (x) => { add("You", x); activity("thinking"); }, onDost: (x) => add("Dost", x),
+      onSpeaking: () => activity("speaking"),
+      onSpoken: () => { activity("idle"); if (next) { const r = next; next = null; go(r); } },
       onState: (s) => { st.textContent = { connecting: t("connecting"), ended: t("serverDown"), error: t("serverDown") }[s] || ""; },
       onMessage: (m) => {
         if (m.type !== "setup") return;
-        if (m.step === "language") { lang = m.value; store.set("lang", lang); }
+        if (m.step === "language") setLang(m.value);
+        if (m.step === "signed_in") { keepToken(m.token); if (m.person) setLang(m.person.language); me = null; next = "home"; }
         if (m.step === "kind") { draft.kind = m.value; saveDraft(); }
         if (m.step === "mode" && m.value === "screen") { draft.language = lang; saveDraft(); next = "about"; }
         if (m.step === "done") {
-          token = m.token; store.set("token", token); store.del("draft");
+          keepToken(m.token); store.del("draft");
           if (m.voice_learnt) next = "home";
           else st.innerHTML = `${esc(t("learningVoice"))}<br><a href="#home" style="color: var(--aqua)">${t("next")}</a>`;
         }
@@ -386,6 +549,14 @@ app.addEventListener("click", async (e) => {
     if (d.go) return go(d.go);
     if (d.del !== undefined) { draft.family.splice(+d.del, 1); saveDraft(); return render(); }
     if (d.tab) return go(`person/${b.parentElement.dataset.pid}/${d.tab}`);
+    if (d.day) return go(`person/${location.hash.slice(1).split("/")[1]}/log/${d.day}`);
+    if (d.lang) { setLang(d.lang); return render(); }
+    if (d.rel) {
+      app.querySelectorAll("[data-rel]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      document.getElementById("rel-other-wrap").hidden = d.rel !== "other";
+      if (d.rel === "other") document.getElementById("g-rel-other").focus();
+      return;
+    }
     if (d.perm) { const ok = await askPermission(d.perm); b.textContent = ok ? t("allowed") : "✕"; b.disabled = ok; return; }
     const a = d.act;
     if (a === "about-next") {
@@ -402,7 +573,7 @@ app.addEventListener("click", async (e) => {
     if (a === "fam-contacts") { const c = await pickContact(); if (c) { document.getElementById("m-name").value = c.name; document.getElementById("m-phone").value = c.phone.replace(/[^0-9+ ]/g, ""); } return; }
     if (a === "create") {
       const r = await api("/api/setup", { method: "POST", body: JSON.stringify({ kind: draft.kind, language: draft.language || lang, name: draft.name, dost_name: draft.dost_name, family: draft.family, username: draft.username, password: draft.password }) });
-      token = r.token; store.set("token", token); delete draft.password; store.del("draft"); await loadMe(); return go("voice");
+      keepToken(r.token); delete draft.password; store.del("draft"); await loadMe(); return go("voice");
     }
     if (a === "record" || a === "relearn") {
       if (a === "relearn") return go("voice");
@@ -416,11 +587,45 @@ app.addEventListener("click", async (e) => {
       vs.textContent = t("voiceDone");
       b.textContent = t("finish"); b.dataset.act = ""; b.dataset.go = "home"; return;
     }
-    if (a === "signin") {
+    if (a === "signin" || a === "gsignin") {
       const r = await api("/api/login", { method: "POST", body: JSON.stringify({ username: document.getElementById("s-user").value, password: document.getElementById("s-pass").value }) });
-      token = r.token; store.set("token", token); await loadMe();
-      if (!lang && me.people[0]) { lang = me.people[0].language; store.set("lang", lang); }
-      return go(me.role === "guardian" ? "people" : "home");
+      // A guardian login typed on the person's side opens the guardian view, and keeps the person signed in.
+      if (r.role === "guardian") { keepToken(r.token, "guardian"); return go("people"); }
+      if (a === "gsignin") { api("/api/logout", { method: "POST", headers: { Authorization: "Bearer " + r.token } }).catch(() => {}); return err(t("notGuardian")); }
+      keepToken(r.token); await loadMe();
+      if (!lang && me.people[0]) setLang(me.people[0].language);
+      return go("home");
+    }
+    if (a === "g1") {
+      const v = (id) => document.getElementById(id).value.trim();
+      const relation = pickedRelation();
+      if (!v("g-name")) return err(t("yourName"));
+      if (!/^\+?[0-9 ]{6,16}$/.test(v("g-phone"))) return err(t("yourPhone"));
+      if (!relation) return err(t("relationTo"));
+      Object.assign(gdraft, { name: v("g-name"), phone: v("g-phone"), relation }); store.set("gdraft", gdraft);
+      return go("gsetup/2");
+    }
+    if (a === "g2") {
+      const u = document.getElementById("g-puser").value.trim(), pw = document.getElementById("g-ppass").value;
+      if (!u || !pw) return err(t("theirPassword"));
+      gdraft.person_username = u; gpass.person = pw; store.set("gdraft", gdraft);
+      return go("gsetup/3");
+    }
+    if (a === "gcreate") {
+      const u = document.getElementById("g-user").value.trim(), pw = document.getElementById("g-pass").value;
+      if (!u || pw.length < 8) return err(t("password"));
+      if (!gpass.person) return go("gsetup/2");  // the app was reopened: ask for their password again
+      gdraft.username = u; store.set("gdraft", gdraft);
+      const r = await api("/api/guardian/setup", { method: "POST", body: JSON.stringify({ ...gdraft, password: pw, person_password: gpass.person }) });
+      keepToken(r.token, "guardian"); delete gpass.person; gdraft = {}; store.del("gdraft");
+      return go("people");
+    }
+    if (a === "glink") {
+      const u = document.getElementById("g-puser").value.trim(), pw = document.getElementById("g-ppass").value, relation = pickedRelation();
+      if (!u || !pw) return err(t("theirPassword"));
+      if (!relation) return err(t("relationTo"));
+      await api("/api/guardian/link", { method: "POST", body: JSON.stringify({ relation, person_username: u, person_password: pw }) });
+      me = null; return go("people");
     }
     if (a === "signout") return signOut();
     if (a === "add-reminder") {
@@ -436,7 +641,7 @@ app.addEventListener("click", async (e) => {
     if (a === "delete") {
       if (!confirm(t("deleteConfirm", { name: d.name }))) return;
       await api(`/api/people/${encodeURIComponent(d.pid)}`, { method: "DELETE" });
-      await loadMe(); return go(me.role === "guardian" ? "people" : "signin");
+      await loadMe(); return go(mode === "guardian" ? "people" : "signin");
     }
   } catch (x) { err(x.message); }
 });

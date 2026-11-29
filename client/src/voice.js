@@ -5,18 +5,21 @@
 import { PipecatClient } from "@pipecat-ai/client-js";
 import { WebSocketTransport, ProtobufFrameSerializer } from "@pipecat-ai/websocket-transport";
 
+// setup: false, true (setup by voice), or { signin: true, lang } to sign in by voice.
 export function wsUrl(user, base = location, setup = false, token = "") {
   const proto = base.protocol === "https:" ? "wss" : "ws";
-  const q = setup ? "setup=1" : `user=${encodeURIComponent(user || "")}&token=${encodeURIComponent(token || "")}`;
+  const extra = setup && typeof setup === "object"
+    ? Object.entries(setup).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v === true ? 1 : v)}`).join("") : "";
+  const q = setup ? "setup=1" + extra : `user=${encodeURIComponent(user || "")}&token=${encodeURIComponent(token || "")}`;
   return `${proto}://${base.host}/ws?${q}`;
 }
 
 // Starts a conversation. Callbacks: onState("connecting"|"ready"|"ended"|"error"),
-// onUser(text), onDost(text) once per sentence, onSpoken() when Dost stops
-// speaking, onMessage(data) for the server's own messages (setup steps,
+// onUser(text), onDost(text) once per sentence, onSpeaking() when Dost starts
+// speaking, onSpoken() when it stops, onMessage(data) for the server's own messages (setup steps,
 // reminder_due, call, end). Returns { stop } (a promise once fully closed).
 export async function startDost({ user, token, setup = false, server, onState = () => {}, onUser = () => {},
-  onDost = () => {}, onSpoken = () => {}, onMessage = () => {} }) {
+  onDost = () => {}, onSpeaking = () => {}, onSpoken = () => {}, onMessage = () => {} }) {
   const transport = new WebSocketTransport({
     serializer: new ProtobufFrameSerializer(),
     recorderSampleRate: 16000,
@@ -33,6 +36,7 @@ export async function startDost({ user, token, setup = false, server, onState = 
       onUserTranscript: (d) => d.final && onUser(d.text),
       // Each sentence comes as "new", then "in-progress"/"completed": show it once.
       onBotOutput: (d) => d && d.text && (!d.spoken_status || d.spoken_status === "new") && onDost(d.text),
+      onBotStartedSpeaking: () => onSpeaking(),
       onBotStoppedSpeaking: () => onSpoken(),
       onError: () => onState("error"),
       onServerMessage: (data) => onMessage(data),

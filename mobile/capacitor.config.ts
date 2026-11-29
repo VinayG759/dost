@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
   appName: "Dost",
   webDir: "www",
   server: { androidScheme: "http", cleartext: true },
-  plugins: { LocalNotifications: { iconColor: "#024950" } },
+  plugins: { LocalNotifications: { iconColor: "#5E2D5E" } },
 };
 
 export default config;
