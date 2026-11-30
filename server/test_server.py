@@ -84,7 +84,7 @@ def server(tmp_path, monkeypatch):
                       family=[{"name": "Asha", "relation": "sister", "phone": "+91 98450 00000"}],
                       person_id="blind")
     acc.create_person(kind="older", language="kn-IN", name="Gangamma", dost_name="Dost",
-                      family=[], person_id="ajji", call_them="Ajji")  # as the seed does
+                      family=[], person_id="ajji", call_them="ಅಜ್ಜಿ")  # as the seed does
     acc.add_login("ravi", "password1", role="person", people=["blind"])
     acc.add_login("ajji", "password2", role="person", people=["ajji"])
     monkeypatch.setattr(bot, "ACCOUNTS", acc)
@@ -130,7 +130,7 @@ def test_the_default_name_keeps_every_script_spelling(server):
     bot, _, _ = server
     words = bot.profile_for("ajji").config.profile["dost"]["wake_words"]
     assert "dost" in words and "ದೋಸ್ತ್" in words
-    assert 'You call her "Ajji"' in bot.profile_for("ajji").config.system_prompt  # decision 4e
+    assert 'You call her "ಅಜ್ಜಿ"' in bot.profile_for("ajji").config.system_prompt  # decision 4e
 
 
 def test_files_are_kept_per_person_and_unknown_ids_fall_back(server):
@@ -214,7 +214,7 @@ def test_a_websocket_needs_a_token_for_that_person(server, monkeypatch):
 
 def test_dost_calls_them_what_the_account_says(server):
     bot, _, _ = server
-    assert 'You call her "Ajji"' in bot.profile_for("ajji").config.system_prompt  # decision 4e
+    assert 'You call her "ಅಜ್ಜಿ"' in bot.profile_for("ajji").config.system_prompt  # decision 4e
     grandpa = bot.ACCOUNTS.create_person(kind="older", language="kn-IN", name="Shivanna",
                                          dost_name="Dost", family=[])
     assert '"Shivanna"' in bot.profile_for(grandpa["id"]).config.system_prompt
@@ -245,6 +245,20 @@ def test_stories_run_longer_and_dost_says_it_is_thinking(name):
     prompt = config.load(profile_name=name).system_prompt
     assert "up to about six short sentences per reply" in prompt
     assert "a natural sign that you're on it" in prompt
+    assert "Never for a reminder" in prompt  # a reminder is read back, not thought about
+
+
+@pytest.mark.parametrize("name", ["ajji", "blind", "student"])
+def test_examples_are_written_in_their_own_script(name):
+    # Claude copied "Ayyo..." and wrote whole Kannada replies in English letters.
+    prompt = config.load(profile_name=name).system_prompt
+    assert "Write each language in its own script" in prompt
+    assert "ಅಯ್ಯೋ" in prompt and "…ಅಲ್ವಾ?" in prompt and "अरे वाह!" in prompt
+    assert "Ayyo" not in prompt
+
+
+def test_ajji_is_called_ajji_in_kannada_script():
+    assert config.load(profile_name="ajji").profile["user"]["call_her"] == "ಅಜ್ಜಿ"
 
 
 def test_dost_speaks_a_little_slower_than_normal():
