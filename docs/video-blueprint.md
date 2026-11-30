@@ -1,118 +1,81 @@
-# Dost Round 2 video: the script
+# Dost Round 2 video: final brief and script
 
-Everything spoken in the video, in order. **Vinay approves this before anything is recorded** (decision 66).
+For the video editor session. Vinay's plan of 30 Nov evening (decision 69). **Hard limit 3:00; aim for about 2:50.** Vinay is low on allowance: work efficiently, and don't redo finished work.
 
-- **Gangamma's lines:** ElevenLabs clone of her voice, made by Vinay (decision 67). A Kannada speaker (Vinay) checks every line.
-- **Manasa's lines:** live from the app, in Sarvam's Chaitra. They **can't be scripted** (decision 4c): the column says what Manasa *should* say. Whatever she really says is captioned word for word.
-- **Voice-over:** Vinay's voice clone. **Vinay and Tharun** speak on camera in their own voices.
-- **Length:** about 2:55, hard limit 3:00. English captions on every line.
-- **On screen throughout scenes 1–5, small:** "Gangamma's voice: AI clone, with her permission. Manasa's replies: live."
+## Inputs (all in C:\Users\vinay\Desktop\Dost)
 
----
-
-## 1. Hook (0:00–0:10)
-
-Picture: Gangamma's photo, then Vinay's phone on the table showing Manasa's home screen.
-
-| Who | Says | Caption |
-|---|---|---|
-| Gangamma | ಮನಸಾ, ಹೇಗಿದ್ದೀಯಾ? | Manasa, how are you? |
-| Manasa (live) | *should:* a warm hello that calls her ಅಜ್ಜಿ and asks about her day, in family Kannada | (her real words, translated) |
-
-## 2. What Dost is (0:10–0:22)
-
-Picture: title card on plum, "Dost: a voice friend in your own language".
-
-**Voice-over 1:**
-> Dost is a voice friend on the phone for older people, blind people and students. They just talk to it, in their own language. Their family pays for it.
-
-## 3. Set up by voice (0:22–0:30)
-
-Picture: the home screen with "ಮನಸಾ" as the name (no setup footage).
-
-**Voice-over 2:**
-> Gangamma set up her account entirely by talking. No forms, no typing. She chose its name herself: Manasa.
-
-## 4. Remember this, remind me later (0:30–1:05)
-
-Picture: phone screen recording; nobody touches the phone. One labelled time jump.
-
-| Who | Says | Caption |
-|---|---|---|
-| Gangamma | ಮನಸಾ, ಎರಡು ನಿಮಿಷ ಆದ್ಮೇಲೆ ನೀರು ಕುಡಿಯೋಕೆ ನೆನಪು ಮಾಡು. | Manasa, remind me to drink water in two minutes. |
-| Manasa (live) | *should:* read it back and ask if it's right | |
-| Gangamma | ಹೂಂ, ಸರಿ. | Yes, that's right. |
-| Manasa (live) | *should:* say it's saved | |
-| *Card* | | **2 minutes later** |
-| Manasa (live) | *should:* speak first, reminding her to drink water | |
-| Gangamma | ಆಯ್ತು, ಕುಡಿದೆ. | Done, I drank it. |
-| Manasa (live) | *should:* a short happy reply | |
-
-**Voice-over 3** (over the "2 minutes later" card only):
-> When it's time, Manasa speaks first. If she doesn't answer, it asks again after twenty minutes and an hour. Calmly.
-
-## 5. Her reports (1:05–1:40)
-
-Picture: the earlier report for 2 seconds, labelled small **"Earlier report: a sample from the internet"**, then the phone. Her real report's name, ID and any personal details are **blurred** whenever it's on screen.
-
-**Voice-over 4** (over the earlier report):
-> Her grandson added her last blood-sugar report to her account.
-
-| Who | Says | Caption |
-|---|---|---|
-| Gangamma | ಮನಸಾ, ಇವತ್ತು ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿದ್ದೆ. ಇದು ಇವತ್ತಿನ ರಿಪೋರ್ಟ್, ನೋಡು. ಹಿಂದಿನ ಸಲಕ್ಕಿಂತ ಏನಾದ್ರೂ ಬದಲಾಗಿದ್ಯಾ? | Manasa, I went to the hospital today. This is today's report, look. Has anything changed since last time? |
-| *Picture* | (she holds the report up; the camera opens by itself and takes the photo) | |
-| Manasa (live) | *should:* say what changed, value by value ("your sugar was 180 last time, now it's 140"); never what it means medically; say the doctor will explain | |
-| Gangamma | ಸರಿ ಬಿಡು, ಒಳ್ಳೇದು. | Okay, that's good. |
-
-## 6. Which tablet? (1:40–2:05)
-
-Picture: Gangamma's hand holds a tablet to the phone's camera; the camera view opens by itself.
-
-| Who | Says | Caption |
-|---|---|---|
-| Gangamma | ಮನಸಾ, ಈಗ ಯಾವ ಮಾತ್ರೆ ತಗೋಬೇಕು? ಇದು ಸರಿನಾ? | Manasa, which tablet do I take now? Is this the right one? |
-| Manasa (live) | *should:* name it by its look and her own name for it ("the small white one, your sugar tablet"); say if it's the one due now, from the doctor's list; if unsure, ask her to show the strip | |
-
-## 7. Vinay and Tharun (2:05–2:48)
-
-Picture: Vinay and Tharun on camera, with short cut-aways to the app.
-
-**Vinay:**
-> This is my grandmother. Voice assistants talk to her in textbook Kannada, like a stranger at a government office, and she can't follow them. So we taught Dost to talk the way our family talks at home, and to listen the way she talks: it waits when she pauses, and it answers only her voice.
-
-**Tharun:**
-> The same Dost works for blind people, completely by voice, with no screen. And for students: it listens quietly in class, then explains the lesson in their own language. Both are built and in early testing.
-
-**Vinay:**
-> Families pay for it, about the cost of a phone recharge. Every word Manasa says is written live by Claude and spoken by Sarvam. It still takes two to three seconds to answer, and we're making it faster.
-
-## 8. End card (2:48–2:55)
-
-No voice. "Dost · github.com/VinayG759/dost · Everyday access for all".
-
----
-
-## Before recording
-
-- **These features must work first:**
-  - "Manasa" waking (Dost 4, task 1)
-  - the reports (task 2)
-  - the tablet camera (task 3)
-- **Her medicines:** Gangamma's medicine list goes into her account before scene 6.
-- **Clean recording:** no password, phone number or notification on screen.
-- **Speeds:** Manasa's replies play at normal speed. Only the waiting is trimmed, and every jump is labelled.
-
-## Claims in the script
-
-| Claim | Status |
+| File | What |
 |---|---|
-| Set up her account entirely by talking | Built and phone-tested 29 Nov (decision 40) |
-| Asks again after 20 min and an hour | Built (decision 44) |
-| Talks the way the family talks; answers only her voice | Built (decisions 4a, 4b, 17). Owner-voice scores so far only from synthetic voices |
-| Reads two reports and says what changed | Being built tonight. **Only film once it works** |
-| Names a tablet by its look | Being built tonight. **Only film once it works** |
-| Blind users and students: "built and in early testing" | True (decisions 23, 40) |
-| "About the cost of a phone recharge" | **Vinay to confirm the price** (deck) |
-| Two to three seconds to answer | Measured 29–30 Nov: 1.75–3.6 s |
-| Every word written live by Claude, spoken by Sarvam | True (decision 4c) |
+| `ajji video.mp4` | The real clip: Gangamma using the Dost app on Vinay's phone. 74.0 s, 478×850 (portrait) |
+| `WhatsApp Image 2026-11-30 at 7.42.11 PM.jpeg` | Gangamma's photo |
+| `private/server-30nov.log` | The server log of that conversation. Use it for the exact words she and Dost said (look for `'role': 'user', 'content'` lines and `Generating TTS [...]` lines around 19:30–19:45 IST) so the captions are her real words and Dost's real words, translated |
+
+Voice-over: **Vinay's voice clone** (you already have it), labelled once on screen: "Voice-over: AI voice (Vinay's)." Dost's voice in the clip is real (Sarvam "Chaitra").
+
+## Edits to the clip
+
+1. **Play it completely.** Don't change, reorder or speed up anything Gangamma or Dost says.
+2. **Cut the 5–7 second pause** after she asks Dost to call her son (before Dost replies). Put a small label at the cut: "pause trimmed".
+3. **Remove Vinay's whispering** in the background (he was prompting her). Use noise reduction or voice isolation on the gaps between her lines; where the whisper overlaps her speech, reduce it only as far as her voice stays clear. Never make her or Dost sound distorted. If a whisper can't be removed cleanly, leave it quiet rather than damage her line.
+4. **Captions** under every line, from the log: her Kannada with the English translation, and Dost's Kannada with the English translation.
+5. Show the portrait clip centred on a plum (#5E2D5E) background. Put the captions beside or below it, readable at 1080p.
+6. On screen during the clip, small: "Real user, real conversation. Only a pause trimmed."
+
+## Script and timeline
+
+### 1. Intro (0:00–0:20): voice-over over a title card, then her photo
+
+> Hi, I'm Vinay. This is Dost: a voice friend on the phone for older people, blind people and students, in their own language. Nobody has to type or tap; they just talk. Their family pays for it.
+> Now, a live demo with a real user: my grandmother, using the Dost app.
+
+Picture: title card "Dost: a voice friend in your own language" on plum. Then her photo with "My grandmother, Gangamma · Bengaluru" from "my grandmother" onward.
+
+### 2. The clip (0:20–about 1:30)
+
+The clip, edited as above (74 s minus the trimmed pause). No voice-over over it.
+
+### 3. What you just saw (about 1:30–2:00): voice-over
+
+Check every sentence against the log before recording; change any detail that doesn't match what really happened.
+
+> Here's what you just saw. She woke Dost by calling it Manasa, the name she chose for it. She asked it to remind her to take her tablets at eight at night: one tablet before dinner and two after. Dost saved that reminder in her own words, and never changes a dose. Then she asked it to call her son. Dost checked who she meant and dialled him straight away.
+
+Picture: short replays from the clip (her asking, the reminder on the home screen, the call screen). No new footage.
+
+### 4. Not just a demo (about 2:00–2:20): voice-over
+
+> This isn't a one-off demo. We've been testing Dost with my grandmother for the past two days, and it works as intended. Some polishing is left, like how it handles interruptions.
+
+Picture: her home screen with the next reminder, or her photo.
+
+### 5. Blind people and students (about 2:20–2:38): voice-over
+
+> For blind and low-vision people, everything is by voice: they even set up their account by talking, and Dost answers only its owner's voice. For students, Dost listens quietly in class, then talks the lesson through in their own language.
+
+Picture: two simple cards in the app's style (plum and sand): "Blind & low vision: everything by voice" and "Students: listens in class, then explains".
+
+### 6. Where it stands, and close (about 2:38–2:50): voice-over
+
+> The complete codebase is built and open source; what's left is testing, and Dost is still under development. What makes it different: it talks the way her family talks, and listens the way she talks.
+
+End card (5 s, no voice): **Dost** · github.com/VinayG759/dost · Everyday access for all
+
+## Rules
+
+- **3:00 hard limit.** If it runs over, shorten section 3 first, then section 4. Never cut the clip itself except for the pause.
+- **Every claim must be true.**
+  - Check section 3 against the log.
+  - Say "two days of testing" only as Vinay wrote it.
+  - Don't claim Dost wakes from a locked phone (it needs the app open; decision 70).
+  - Don't mention reports or the camera (decision 36).
+- **Nothing private on screen:** no passwords, no phone numbers (blur her son's number if the call screen shows it), no notifications.
+- **Colours and style:** plum #5E2D5E, dark plum #2A1529, sand #C99340, background #F7F2EE. Flat, no sparkles or gradients.
+- **Export:** 1080p MP4 plus an .srt caption file, to `C:\Users\vinay\Desktop\my discussions\`.
+- **Don't upload anywhere.** Vinay uploads.
+
+## YouTube text (for Vinay to paste)
+
+**Title:** Dost: a voice friend that talks like family (India Runs on Voice, Round 2)
+
+**Description:**
+Dost is a voice friend on the phone for older people, blind people and students in India. They just talk to it, in their own language, and their family pays for it. In this video, Vinay's grandmother Gangamma uses Dost (she calls it "Manasa") to set a tablet reminder and call her son, by voice only. Real user and real conversation; only a pause was trimmed. The voice-over is an AI voice. Code: https://github.com/VinayG759/dost · Theme: Everyday access for all.
