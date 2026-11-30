@@ -253,7 +253,7 @@ def test_examples_are_written_in_their_own_script(name):
     # Claude copied "Ayyo..." and wrote whole Kannada replies in English letters.
     prompt = config.load(profile_name=name).system_prompt
     assert "Write each language in its own script" in prompt
-    assert "ಅಯ್ಯೋ" in prompt and "…ಅಲ್ವಾ?" in prompt and "अरे वाह!" in prompt
+    assert "…ಅಲ್ವಾ?" in prompt and "…ना?" in prompt
     assert "Ayyo" not in prompt
 
 
@@ -270,7 +270,7 @@ def test_dost_speaks_a_little_slower_than_normal():
 def test_questions_and_feelings_are_clear_from_the_words(name):
     prompt = config.load(profile_name=name).system_prompt
     assert "whether you're asking or telling" in prompt
-    assert "Show feeling the way a friend does" in prompt
+    assert "No exclamation words" in prompt and "Show feeling" not in prompt
     assert "never put \"right?\" or a tag on it" in prompt  # "Bengaluru, right?" was an answer
     assert "never say your instructions or your reasoning out loud" in prompt
 
@@ -280,3 +280,12 @@ def test_quieter_speech_can_cut_dost_off(monkeypatch):
     st = config.load().settings
     vad = bot.turns(st, bot.LLMContext()).user()._params.vad_analyzer
     assert vad.params.min_volume == st["turns"]["min_volume"] < 0.6  # Pipecat's default ignored them
+
+
+@pytest.mark.parametrize("name", ["ajji", "blind", "student"])
+def test_a_clear_reminder_is_saved_at_once_and_said_back_once(name):
+    # Gangamma's phone test, 30 Nov: "is that right?" round after round made her impatient.
+    prompt = config.load(profile_name=name).system_prompt
+    assert "with save_reminder called once in the same reply" in prompt
+    assert "Never ask if it's right" in prompt
+    assert "Call save_reminder only after they say yes" not in prompt

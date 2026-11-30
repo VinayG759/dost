@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from loguru import logger
 
-from pipecat.frames.frames import LLMMessagesAppendFrame
+from pipecat.frames.frames import FunctionCallResultProperties, LLMMessagesAppendFrame
 from pipecat.services.llm_service import FunctionCallParams
 
 from reminders import ReminderError, Reminders, resolve_when
@@ -26,18 +26,21 @@ def make_tools(store: Reminders, tz: ZoneInfo, notify=None) -> list:
         if notify:
             await notify(data)
 
-    async def reply(params: FunctionCallParams, fn):
+    async def reply(params: FunctionCallParams, fn, said_already: bool = False):
+        """said_already: Claude said everything in the reply that called the
+        tool, so a success ends the turn; an error still goes back to Claude."""
         try:
-            result = fn()
+            result, ok = fn(), True
         except ReminderError as e:
-            result = {"error": str(e)}
+            result, ok = {"error": str(e)}, False
         logger.info(f"YAAD {params.function_name}{params.arguments} -> {result}")
-        await params.result_callback(result)
+        await params.result_callback(
+            result, properties=FunctionCallResultProperties(run_llm=not (said_already and ok)))
 
     async def save_reminder(params: FunctionCallParams, what: str, repeat: str,
                             day: str | None = None, time: str | None = None,
                             in_minutes: int | None = None):
-        """Save a reminder she has confirmed. Call only after reading it back and hearing her yes.
+        """Save a reminder once, in the same reply where you say it back as a statement. Nothing more is said after it.
 
         Args:
             what: What to remind her about, in her own words (e.g. her name for the tablet).
@@ -50,7 +53,7 @@ def make_tools(store: Reminders, tz: ZoneInfo, notify=None) -> list:
             when = resolve_when(now(), day=day, time=time, in_minutes=in_minutes)
             r = store.add(what, when, repeat)
             return {"saved": r["id"], "when": f"{when:%A %d %b, %H:%M}", "repeat": repeat}
-        await reply(params, run)
+        await reply(params, run, said_already=True)
 
     async def list_reminders(params: FunctionCallParams):
         """List her upcoming reminders, soonest first."""

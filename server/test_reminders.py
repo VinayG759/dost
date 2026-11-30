@@ -181,6 +181,7 @@ def test_the_clock_tells_claude_and_the_app(store):
 
 def test_done_and_later_tell_the_app(store):
     import asyncio
+    import asyncio
     from types import SimpleNamespace
     import yaad
     told = []
@@ -188,7 +189,7 @@ def test_done_and_later_tell_the_app(store):
     async def notify(d):
         told.append(d)
 
-    async def result(_):
+    async def result(_, properties=None):
         pass
 
     tools = {t.__name__: t for t in yaad.make_tools(store, IST, notify)}
@@ -199,3 +200,23 @@ def test_done_and_later_tell_the_app(store):
     asyncio.run(tools["remind_later"](p, reminder_id=b, minutes=10))
     assert told == [{"type": "reminder_closed", "id": a, "result": "done"},
                     {"type": "reminder_closed", "id": b, "result": "later"}]
+
+
+def test_a_saved_reminder_ends_the_turn_and_an_error_goes_back_to_claude(store):
+    # Gangamma's phone test, 30 Nov: Dost said the reminder back, saved it, then
+    # said it again. The reply that saves already said it, so a save ends there.
+    import asyncio
+    from types import SimpleNamespace
+    import yaad
+    got = []
+
+    async def result(r, properties=None):
+        got.append((r, properties.run_llm))
+
+    tools = {t.__name__: t for t in yaad.make_tools(store, IST)}
+    p = SimpleNamespace(result_callback=result, function_name="save_reminder", arguments={})
+    asyncio.run(tools["save_reminder"](p, what="ನೀರು", repeat="once", in_minutes=2))
+    asyncio.run(tools["save_reminder"](p, what="ನೀರು", repeat="sometimes", in_minutes=2))
+    asyncio.run(tools["list_reminders"](p))
+    assert [run for _, run in got] == [False, True, True]
+    assert "saved" in got[0][0] and "error" in got[1][0]
