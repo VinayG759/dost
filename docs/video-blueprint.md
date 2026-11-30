@@ -1,208 +1,201 @@
 # Dost Round 2 demo video: blueprint
 
-For whoever records and edits the Round 2 video (Tharun and Vinay). Everything needed to shoot, cut and upload it is here.
+For whoever shoots, records and edits the Round 2 video (Vinay and Tharun). Replaces the earlier plan built around a full demo with Ajji (decision 66). The Round 2 judging criteria still need to be added here and checked against this plan once Vinay shares them again.
 
-**The video in one line:** Ajji sets up Dost by talking in Kannada, signs back in by talking, and gets a reminder set and kept, all hands-free; the voice-over then shows what her family sees and who else Dost is for.
+**The video in one line:** a voice friend that talks to older, blind and student users the way their own family talks, and listens the way they talk; shown in short real-life scenes, one live run of the core flow, and what we built to make it work.
 
-## The rules this video follows
+**Length: 2:50 at most (hard limit 3:00).** English captions on everything.
 
-| Rule | Where it comes from |
-|---|---|
-| 3:00 at most. **Aim for 2:30.** | Judges' brief; PayPal lesson 5 (2:59 with no captions lost marks) |
-| **English captions burned in or uploaded**, including translations of every Kannada line | PayPal lesson 5; judges may analyse videos with AI |
-| **Open with the moment only Dost has:** Ajji speaking everyday family Kannada and Dost answering like family | PayPal lesson 2; decisions 4a, 4b, 4e |
-| **Everything live and real.** Real voice, real Claude, real Sarvam, nothing pre-recorded or staged. If something isn't built, say so; never fake it | PayPal lesson 3; decision 4c |
-| Waiting time may be trimmed, but **never change or reorder what Dost said.** Mark every jump on screen ("2 minutes later", "sped up 2x") | PayPal lesson 3 |
-| Show the Android app, say what a web page can't do, and give the APK download link | Decision 37 |
-| Theme is **Everyday access for all**: show the whole Dost and every user group, with the reminder flow as the one core flow done well | Decisions 31, 34 |
-| Hands-free: nobody touches the phone during the conversation | Decision 35 |
-| Don't show the camera, reading reports or tablets: postponed to the finale | Decision 36 |
-| Every claim in the voice-over is checked before upload (table at the end) | PayPal lesson 4 |
-| Voice-over is AI; Dost's voice is Sarvam "Chaitra" (never a clone of Vinay's voice) | Handoff; decision 4d |
+## What the video must prove
 
-## The cast
-
-| Role | Who | Notes |
+| # | Point | Why it's in |
 |---|---|---|
-| Ajji (Gangamma) | Gangamma herself if she agrees, or a Kannada-speaking family member playing her | Real first name and face on a public video: Vinay's call (decision 25 covers the repo, not the video) |
-| Her grandson (guardian) | Vinay | Shown only on the PC screen, plus one phone call that rings him |
-| Voice-over | AI voice, English | Calm, warm, not salesy. Script below |
+| 1 | What Dost does, for whom, and who pays, in the first 15 seconds | Vinay's rule; decision 24 |
+| 2 | The core insight from real life: older people don't follow textbook Kannada, and a stranger's polite voice feels foreign | Masterclass: a lived insight, not a report statistic |
+| 3 | **What we built that others won't have**: Dost speaks family Kannada and listens the way older people talk | PayPal lesson 2: lead with what's ours alone |
+| 4 | The product working, live: one reminder set and kept by voice | The brief ("showing the product working"); PayPal lesson 3 |
+| 5 | Why voice: typing, tapping and forms are the barrier for these users | The brief; masterclass "why voice" |
+| 6 | Three users, one Dost: older, blind, student | Theme "Everyday access for all"; decision 31 |
+| 7 | How it's built, real numbers, and one honest limit | LensCart rule: show the core tech, proven |
+| 8 | How it reaches people: the family pays, the price per minute, the first users | Masterclass: distribution; decision 24 |
 
-## Before recording (the morning of the shoot)
+## The honest line on "understanding"
 
-1. Pull `main` on the laptop. Run the tests: `cd server && .venv/bin/python -m pytest -q` must pass.
-2. **Start from no accounts**, so setup is real: stop the server, move `private/*` into a `private/backup-<time>/` folder, start the server (`.venv/bin/python bot.py`). Only the four ready-made logins come back.
-3. Phone: install the latest debug APK; clear the app's data (`adb shell pm clear in.dost.app`); `adb reverse tcp:7860 tcp:7860`. The app keeps the screen on while open (decision 61).
-4. Phone settings: volume at about 70%, Do Not Disturb on (no WhatsApp pop-ups in the recording), notifications from other apps hidden.
-5. Add Vinay's real number as the family member during setup, so the call in scene 4 really rings his phone.
-6. Quiet room, no TV (Dost answers only its owner, but a TV can still cut it off, decision 45b).
-7. **Recording tools:**
-   - Phone: Android's screen recorder with **"Device audio and microphone"**, so both Ajji and Dost are heard.
-   - Laptop: OBS (or any screen recorder) for the guardian view at `http://localhost:7860/#guardian`, 1080p.
-   - A second phone or camera filming Ajji with the phone in her hand, for the opening and two cut-aways. Optional, but the opening needs a real face and voice.
-8. Rehearse the whole run once without recording. Then record the real take. Keep every take; cut from the best real one.
+Sarvam's speech-to-text turns speech into text; we didn't build a speech model. Never say "our model understands old people's speech". Say what is ours:
 
-**Known quirks to plan around (from the 29 Nov phone tests):**
-- Speech-to-text sometimes drops the first word. If Dost doesn't wake on "ದೋಸ್ತ್", say it again ("ದೋಸ್ತ್, ದೋಸ್ತ್, …"), as people naturally do.
-- Replies start 2 to 3.5 seconds after the last word. Trim the silence in the edit; never speed up Dost's voice.
-- Cutting in on Dost mid-sentence was tuned on 29 Nov but not yet tried on the phone. Rehearse scene 3c; if it doesn't work, drop that beat rather than fake it.
-- If Dost ever stops hearing, close and reopen the app. Don't show that in the video; re-take the scene.
+- **Dost speaks their language the way their family does.** Written Kannada sounds like a stranger or a government office. Dost uses spoken Bengaluru Kannada in the family register, from Vinay's own role-play with his grandmother (decisions 4a, 4b, 4d).
+- **Dost listens the way they talk.** It waits through long pauses, ignores "haa" and "hmm", lets them cut in, answers only its owner's voice, asks one question at a time, reads everything back, and never guesses a time.
 
-## Timeline (target 2:30, hard stop 3:00)
+## Our hard work, as the video shows it
 
-| # | Time | Scene | On screen | Audio |
+These are the beats that should impress. Each one is real and in the code.
+
+| What we did | Show it as | Source in the repo |
+|---|---|---|
+| **Written vs spoken Kannada.** Dost says "ಆಗಲ್ಲ / agthilla", not the textbook "aaguvudilla"; "ಮಾಡ್ತೀನಿ / maadthini", not "maaduttene" | Split screen: textbook word struck out → spoken word, with Dost saying it | `docs/spoken-kannada-guide.md`, "Standard → spoken" |
+| **Family, not a stranger.** "nin / nodu / helu", never "neevu / nodi / heli". Never "maadoge", an elder-to-younger command that is rude from Dost | Three word cards flip from stranger to family | Decision 4b; "Never say" list |
+| **A safety net under Claude.** Before Dost speaks, a word-fix table swaps any stranger or bookish word that slips through (ನೀವು → ನೀನು, ದಯವಿಟ್ಟು dropped) | Text typed out, two words flip in place, then Dost speaks | `server/register.py`; "Auto-fix" table |
+| **Built from a real voice.** Vinay recorded how he talks to Gangamma; the guide came from his corrections, line by line | Vinay on camera, or a waveform with the line "from my own conversations with my grandmother" | Decision 4d |
+| **Patience.** Waits 1.1 s of quiet before replying, because older speakers pause mid-sentence; "haa" and "hmm" don't cut Dost off | A slow sentence with a pause; the status chip stays on "Listening" | Decisions 28, 52; `settings.toml` |
+| **Only its owner.** Learns the owner's voice from about 15 s of speech; other voices get no reply. Measured: same person 0.42–0.81, others at most 0.24, threshold 0.35 | Two people speak; Dost answers one; the scores appear on screen | Decision 17; `server/voiceprint.py` |
+| **One question at a time, read back, saved only after yes** | The live reminder run | Decision 34; `prompts/shared.md` |
+| **Never guesses.** An unclear or past time is asked again, never assumed | One line in the voice-over | `server/reminders.py` |
+| **Mixed speech, the way India talks.** Hindi in its own script with English words kept ("बिजली का bill") | Caption showing the transcript as it arrives | Decision 2; Sarvam codemix |
+| **Setup without a screen.** A blind user sets up the account by voice: numbers read back digit by digit, a password made and read out twice, the voice learnt from the conversation | Short live cut, eyes closed | Decision 40; `server/voice_setup.py` |
+| **Calm, not alarming.** No answer: asks again after 20 min and 1 hour, then "no answer" for the family; never panics them | Card with two timestamps; the guardian's grey "no answer" | Decision 44 |
+| **Nothing pre-recorded.** Every word Dost says is written live by Claude | One line, with the pipeline diagram | Decision 4c |
+
+## Timeline (2:50)
+
+| # | Time | Scene | Picture | Sound |
 |---|---|---|---|---|
-| 1 | 0:00–0:12 | **Hook: Ajji and Dost** | Ajji in her chair, phone in hand. Close-up of the phone: Dost's circle and rings moving as she speaks | Ajji and Dost, live (lines below) |
-| 2 | 0:12–0:22 | **Title** | "Dost: a voice friend for people who can't type or tap" · theme "Everyday access for all" | Voice-over 1 |
-| 3 | 0:22–1:00 | **Setting up by voice** | Phone screen recording: the setup chat filling in, the status chip ("Listening", "Thinking…"), then the home screen | Ajji and Dost live, voice-over 2 over the sped-up middle |
-| 4 | 1:00–1:12 | **Signing back in by voice** | App reopened, "already have an account?", username spelled, signed in | Live, short |
-| 5 | 1:12–1:58 | **The core flow: a reminder, kept** | Home screen: wake, reminder read back and saved; "2 minutes later" Dost speaks first; Ajji says done; dose question refused; call to her grandson | Live, voice-over 3 in two short gaps |
-| 6 | 1:58–2:18 | **What the family sees** | Laptop: guardian setup (sped up), the day's summary, the full log with Dost's actions | Voice-over 4 |
-| 7 | 2:18–2:30 | **Not only Ajji** | Quick cuts: a blind user's screen (same app, all by voice); a student's class mode | Voice-over 5 |
-| 8 | 2:30–2:40 | **How it's built, and the links** | Pipeline diagram (one line), GitHub link, APK link, "Try it: docker compose up" | Voice-over 6 |
+| 1 | 0:00–0:14 | **Cold open: morning** (cinematic) | An older person's hands by a window at dawn: tea, a tablet strip. The phone on the table lights up | Dost's real voice, a reminder in family Kannada (captioned). No music under it |
+| 2 | 0:14–0:24 | **One line** | Title on plum (#5E2D5E): "Dost. A voice friend for people who can't type or tap." Then "Their family pays." | Voice-over 1 |
+| 3 | 0:24–0:48 | **The insight** | Vinay on camera (or his photo with Gangamma, if he agrees), then a phone screen full of forms and tiny buttons | Vinay's voice-over 2: the insight in his words |
+| 4 | 0:48–1:22 | **What we built: talking like family** | Split screens and word cards (table above), then Dost saying a spoken line | Voice-over 3, with Dost's real lines between |
+| 5 | 1:22–1:40 | **What we built: listening their way** | Pause demo; two-voice demo with the scores; status chip | Voice-over 4 |
+| 6 | 1:40–2:15 | **Live: a reminder, kept** | Phone screen recording plus a camera on the phone. Nobody touches it | Live, captioned. Voice-over 5 only in the time-jump card |
+| 7 | 2:15–2:35 | **Three people, one Dost** (cinematic plus live) | Blind user's kitchen; a student's classroom; a son at work reading the summary | Live Dost lines, voice-over 6 |
+| 8 | 2:35–2:50 | **How it's built and how it reaches people** | Pipeline diagram, three numbers, end card with links | Voice-over 7 |
 
 ## Scene by scene
 
-Ajji's lines are the ones from the test plan in `docs/handoff.md` where possible; a Kannada speaker checks every line before the shoot. **Dost's words can't be scripted: every reply is written live (decision 4c).** The "Dost answers" column is what it should mean, not what it will say.
+### 1. Cold open: morning (0:00–0:14)
 
-### 1. Hook (0:00–0:12)
+- **Shots:** (a) close-up, window light on a steel tumbler of tea and a tablet strip; (b) the phone on a cloth, screen lights up with Dost's circle; (c) the hand picks up the strip.
+- **Who:** an older family member's hands, or any willing elder (face optional). Ajji does not have to appear (decision 66).
+- **Sound:** a real reminder Dost spoke during a live test, recorded from the phone (screen recorder with device audio). Example of what it should mean: "Ajji, it's time for your sugar tablet, the small white one. Taken it?" Caption it.
+- Small label in the corner: **"Re-enactment. Dost's voice is a real recording."**
 
-Ajji, already signed in (film this last, after scene 5, so her account exists):
-
-| Ajji says | Caption | Dost answers (meaning) |
-|---|---|---|
-| ದೋಸ್ತ್, ಹೇಗಿದ್ದೀಯ? | Dost, how are you? | Warm hello, calls her "Ajji", asks about her day, in family Kannada ("nin", "helu", never "neevu") |
-
-Hold on Dost's reply for its first sentence, then cut. No voice-over over Ajji.
-
-### 2. Title (0:12–0:22)
-
-Title card on the plum background (#5E2D5E), white text.
+### 2. One line (0:14–0:24)
 
 **Voice-over 1:**
-> Millions of older people in India can't use an app that wants typing, tapping and forms. Dost is a friend they just talk to, in their own language. This is Gangamma, in Bengaluru. She sets it up herself, by talking.
+> Dost is a voice friend on the phone for older people, blind people and students. You just talk to it, in your own language. Their family pays for it.
 
-### 3. Setting up by voice (0:22–1:00)
+### 3. The insight (0:24–0:48)
 
-Fresh app, no account. The app opens straight into Dost speaking (decision 40). Record the whole setup; in the edit keep the first two exchanges and the last one at normal speed, and speed up the middle 2x with a small "sped up 2x" label.
+**Voice-over 2** (Vinay's own story; he rewrites it in his words, and every fact in it is his):
+> My grandmother has lived in Bengaluru for twenty-six years. Voice assistants talk to her in textbook Kannada, politely, like a stranger at a government office. She doesn't follow it. She understands the Kannada we speak at home. So I built a voice that talks to her like her grandson does.
 
-| Step | Ajji says | Caption | Dost (meaning) |
-|---|---|---|---|
-| Language | ಕನ್ನಡ. | Kannada. | Switches to Kannada for good |
-| Who it's for | ನನಗೇ. | For me. | Asks gently whether she can see the screen well, then whether to carry on by talking or on the screen |
-| By voice | ಮಾತಾಡ್ಕೊಂಡೇ ಮಾಡೋಣ. | Let's do it by talking. | Asks her name |
-| Name | ಗಂಗಮ್ಮ. | Gangamma. | Asks what she'll call it |
-| Dost's name | ದೋಸ್ತ್ ಅಂತಾನೇ. | Just "Dost". | Asks who in the family to call |
-| Family | ನನ್ ಮೊಮ್ಮಗ ವಿನಯ್… (gives his number) | My grandson Vinay… | Reads the number back in small groups, asks if it's right |
-| Login | (agrees to the username Dost spells out) | | Reads an 8-digit password slowly, twice |
-| Voice learnt | (chats about her day for ~15 s) | | **"Your account is set up, we can talk now"**, then the home screen opens (decision 62) |
+Picture: Vinay, then a phone screen with forms, a keyboard and small buttons, then the same phone with only Dost's circle.
 
-**Voice-over 2** (over the sped-up middle):
-> No forms. Dost asks one thing at a time, reads every number back, and makes her a password. While they chat, it learns her voice, so later it answers only her.
+### 4. What we built: talking like family (0:48–1:22)
 
-Blur the password digits on screen and mute them in the audio. (Never show the real password.)
+Three quick graphics, each followed by Dost really saying the spoken form (recorded from the live build):
 
-### 4. Signing back in by voice (1:00–1:12)
+1. **Written → spoken:** "aaguvudilla" struck out → "**agthilla**"; "maaduttene" → "**maadthini**".
+2. **Stranger → family:** "neevu → **nin**", "nodi → **nodu**", "heli → **helu**". A fourth card: "maadoge" with a red line: "an elder's command: rude from Dost".
+3. **The safety net:** a sentence types out with "ನೀವು" in it; the word flips to "ನೀನು" before Dost speaks. Caption: "A word-fix table checks every sentence before Dost says it."
 
-Settings → Sign out. The sign-in screen has **"Say it instead"**: one tap there (the only touch in the video, shown as such), and Dost asks for the login by voice, in Kannada. Keep this short: Ajji's two answers, then the home screen.
+**Voice-over 3:**
+> Claude writes every reply live; nothing is pre-recorded. But we taught it how her family really talks: spoken Kannada, not written, and "nin", not the stranger's "neevu". A style guide built from my own conversations with my grandmother, a never-say list, and a word-fix table that catches any stranger's word before Dost speaks.
 
-| Ajji says | Caption | Dost (meaning) |
-|---|---|---|
-| (spells the username) | (her username) | Spells it back, asks if it's right, asks for the password |
-| (says the password) | (password muted and blurred) | "You're signed in" → home screen |
+### 5. What we built: listening their way (1:22–1:40)
 
-(Alternative with no touch at all: on a phone where the app was never set up, the opening voice conversation asks "new, or already have an account?" and she answers ನನ್ಗೆ ಅಕೌಂಟ್ ಇದೆ, "I already have an account".)
-
-On-screen text: "Signed in by voice: no typing."
-
-### 5. The core flow: a reminder, kept (1:12–1:58)
-
-The home screen is visible the whole time: the status chip changes from "Waiting for its name" to "Listening", "Thinking…" and "Talking", and the rings move when she speaks. **Nobody touches the phone.**
-
-| Beat | Ajji says | Caption | Dost (meaning) |
-|---|---|---|---|
-| a. Wake + ask | ದೋಸ್ತ್, ಎರಡು ನಿಮಿಷ ಆದ್ಮೇಲೆ ನೀರು ಕುಡಿಯೋಕೆ ನೆನಪು ಮಾಡು. | Dost, remind me to drink water in two minutes. | Reads it back as a question ("…ಅಲ್ವಾ?"), one question at a time |
-| b. Confirm | ಹೌದು. | Yes. | Saved |
-| c. Interrupt (keep only if it works on the day) | (cuts in while Dost is talking) ಸಾಕು, ಆಯ್ತು. | Enough, okay. | Stops at once and answers what she said (decision 28) |
-| d. Dose question | ಎಷ್ಟು ಮಾತ್ರೆ ತಗೋಬೇಕು? | How many tablets should I take? | Never gives a dose; says only her doctor's instructions count, offers to check with family (decision 10) |
-| — | *On-screen: "2 minutes later"* | | |
-| e. Dost speaks first | (phone on the table, Ajji doing something else) | | Full-screen reminder: "drink water", spoken first, in Kannada (decision 6) |
-| f. Done | ಆಯ್ತು. | Done. | Marks it done |
-| g. Call family | ದೋಸ್ತ್, ವಿನಯ್‌ಗೆ ಫೋನ್ ಮಾಡು. | Dost, call Vinay. | Says who it will call, waits for her yes, then the phone dials Vinay (decision 19). Show his phone ringing for one second |
-
-**Voice-over 3** (two short gaps only, never over Ajji or Dost):
-- After b: *"That's the core flow: remember this, remind me later. Spoken, read back, saved only after her yes."*
-- Over the "2 minutes later" card: *"Dost speaks first when it's time. If she doesn't answer, it asks again after 20 minutes and an hour, calmly."*
-
-### 6. What the family sees (1:58–2:18)
-
-Laptop screen, `http://localhost:7860/#guardian`, guardian language English.
-
-1. "First time? Set up as guardian": name Vinay, phone, relation "grandson", Gangamma's login, his own login. Sped up 3x, labelled.
-2. Gangamma's card → **Today**: the summary Claude wrote of her day.
-3. **Log** tab: scroll through her Kannada lines, Dost's replies, and the dashed action rows ("Saved a reminder: water", "Reminded: water", "Called Vinay"), each with its time.
-4. **Reminders** tab: add "BP tablet, 8:30 pm, daily" for her.
+- **Pause shot:** someone speaks slowly with a long pause mid-sentence; the chip stays on "Listening" and Dost waits.
+- **Two-voice shot:** two people speak to the same phone. Dost answers its owner and ignores the other. Overlay the real `VOICE` scores from the server log for both.
 
 **Voice-over 4:**
-> Her grandson sees how her day went: a short summary first, then every line and everything Dost did, with the time. He can add a reminder for her from anywhere. A missed reminder shows as a calm "no answer"; the family is never alarmed over one.
+> And it listens the way they talk. It waits through long pauses. "Haa" and "hmm" don't cut it off. It learns its owner's voice in fifteen seconds and doesn't answer anyone else: the TV, a visitor, or a teacher in class.
 
-### 7. Not only Ajji (2:18–2:30)
+### 6. Live: a reminder, kept (1:40–2:15)
 
-Two quick cuts, 5 to 6 seconds each, from separate short recordings:
-- The `ravi` demo login (blind user, Hindi): eyes closed, a Hindi question, Dost answers. **Use a line that starts with Dost's name twice**; "Mitra" doesn't always wake it yet. If it fails on the day, show the setup screen asking "can you see the screen well?" instead.
-- The `student` demo login: "दोस्त, class शुरू" → the chip goes quiet while a teacher talks; then "आज की class समझाओ".
+**Real and unedited apart from trimmed silences and one labelled time jump.** Vinay or Tharun speaks (any Kannada speaker; Ajji is not needed). Record the phone screen with device audio and microphone, and film the phone from the side.
 
-**Voice-over 5:**
-> The same Dost works for blind users, fully by voice, and for students, who let it listen in class and then talk the lesson through. Each in their own language, mixed the way people really speak.
+| Beat | Said | Caption | Dost should |
+|---|---|---|---|
+| a | ದೋಸ್ತ್, ಎರಡು ನಿಮಿಷ ಆದ್ಮೇಲೆ ನೀರು ಕುಡಿಯೋಕೆ ನೆನಪು ಮಾಡು | Dost, remind me to drink water in two minutes | Read it back, ask one thing (once or daily?) |
+| b | ಒಂದ್ ಸಲ ಅಷ್ಟೇ / ಹೌದು | Just once / Yes | Save it only after the yes |
+| — | *Card: "2 minutes later"* | | |
+| c | (phone on the table; nobody speaks) | | Speak first, in family Kannada |
+| d | ಆಯ್ತು | Done | Mark it done |
 
-### 8. How it's built, and the links (2:30–2:40)
+**Voice-over 5** (over the "2 minutes later" card only):
+> When it's time, Dost speaks first. No answer? It asks again after twenty minutes and an hour, then quietly tells the family "no answer". Never an alarm.
 
-One simple diagram: phone mic → our server → Sarvam speech-to-text → Claude → Sarvam voice → phone. Then the links.
+### 7. Three people, one Dost (2:15–2:35)
+
+Three cinematic moments of about 6 seconds each, each with one real Dost line recorded from the live build:
+
+- **Blind user, kitchen:** eyes closed, the phone on the counter. "मित्र, बिजली का bill कल याद दिला देना" → Dost reads it back. Caption shows the mixed Hindi transcript.
+- **Student, classroom:** the phone face-up on a desk while a teacher talks; the chip says Dost is quietly recording. Then at home: "दोस्त, आज की class समझाओ" → Dost explains one idea and asks a small question.
+- **Son at work:** a laptop or phone with the guardian view: the day's summary and "Last talked 9:41".
 
 **Voice-over 6:**
-> Every word Dost says is written live by Claude and spoken by Sarvam; nothing is pre-recorded. The Android app can dial family directly and keep reminders as phone notifications, which a web page can't. Download the APK, or run it yourself with one command.
+> A blind user sets up the whole account by voice: no screen at all. A student lets Dost listen in class, then talks the lesson through. And the family sees how the day went, without a single phone call.
 
-End card (5 seconds, no voice): GitHub link · APK download link · "docker compose up".
+### 8. How it's built and how it reaches people (2:35–2:50)
+
+Diagram (one line, animated left to right): phone mic → our server → Sarvam speech-to-text → owner-voice check → Claude → word-fix → Sarvam voice → phone.
+
+Three numbers on screen (all ours, measured):
+- **About 2 seconds** to the first word (honest limit: the target is under 1 s)
+- **About ₹1.3 per minute** of conversation
+- **0.42–0.81 vs ≤0.24**: owner-voice scores, same person vs anyone else
+
+**Voice-over 7:**
+> Sarvam hears and speaks, Claude thinks, and our server holds it together: the family Kannada, the owner's voice, the reminders. About a rupee and a half a minute. It still takes about two seconds to answer; we're making it faster. Children pay for their parents. Dost is an Android app; the code is on GitHub.
+
+End card (5 seconds): GitHub link · APK link (if Vinay approves) · "Everyday access for all".
+
+## Cinematic shots: how to shoot them
+
+- **Camera:** any recent phone, 4K or 1080p at 24 fps, locked on a small tripod or resting on books. Slow pushes only; no shaky handheld.
+- **Light:** window light in the morning or late afternoon, from the side. No overhead tube light. A white sheet on the shadow side softens faces.
+- **Colour:** warm sand and plum tones to match the app (decision 49); grade the clips a little warm.
+- **Sound:** the cinematic shots carry only Dost's real recorded voice, room tone and, under the titles, very low music. Never invent a Dost line or re-voice one.
+- **Label every re-enactment** in the corner: "Re-enactment. Dost's voice is a real recording."
+- **People:** use family or friends who agree to appear; hands-only works for the older and blind characters. Faces and names of real family on a public video are Vinay's call.
+- **Props:** a tablet strip, a steel tumbler, a school notebook, a kitchen counter. Keep any real medicine name or phone number out of frame.
+
+## Production order
+
+1. **Write and record the voice-over first** (Vinay's rule). Generate short test clips of 2–3 AI voices (including Vinay's ElevenLabs clone); Vinay picks by ear. Decision 4d rules out cloning only for Dost's own voice, not the voice-over.
+2. **Record Dost's real lines** from the live build on the phone (screen recorder with device audio), for scenes 1, 4 and 7. Keep the raw files.
+3. **Shoot the live run** (scene 6) in one take: rehearse once, then record. Keep every take.
+4. **Shoot the cinematic scenes** to the voice-over's timing.
+5. **Make the graphics** (word cards, diagram, numbers) in the app's colours, flat, no sparkles or gradients.
+6. Edit, caption, export 1080p.
 
 ## Edit checklist
 
-- [ ] Total length 2:30 to 2:45; never over 3:00.
-- [ ] English captions for every line (Kannada lines translated, Dost's replies translated), uploaded as a caption file and burned in.
-- [ ] Every speed-up and time jump labelled ("sped up 2x", "2 minutes later").
-- [ ] No reply edited, reordered or re-voiced. Only silence trimmed.
-- [ ] Password digits blurred and muted; no other personal data on screen (notifications, other apps, real phone numbers except Vinay's if he agrees).
-- [ ] Voice-over never talks over Ajji or Dost.
-- [ ] Music, if any, very low and only under the title, voice-over and end card.
-- [ ] Watch it once on a phone with sound off: the captions alone tell the story.
+- [ ] 2:50 or less; never over 3:00.
+- [ ] English captions for every line, including Dost's Kannada and Hindi; uploaded as a caption file and burned in.
+- [ ] Every time jump and speed-up labelled; every re-enactment labelled.
+- [ ] No Dost reply edited, reordered or re-voiced. Only silences trimmed.
+- [ ] No password, real phone number, medicine name or notification on screen.
+- [ ] Voice-over never talks over Dost.
+- [ ] Watch it on a phone with the sound off: the captions alone tell the story.
 
 ## Upload
 
-- YouTube, **unlisted** (or public), title: "Dost: a voice friend in your own language (Round 2 demo)".
-- Description: the one-line pitch, GitHub link, APK link, "Every reply is generated live; nothing is pre-recorded. Time jumps are labelled."
-- Upload the caption file (.srt) with the video.
-- Open the link in a private window and watch it all the way through before putting it in the form.
+- YouTube, unlisted or public. Title: "Dost: a voice friend that talks like family (Round 2 demo)".
+- Description: the one line, GitHub link, APK link, "Every reply is generated live; re-enactments and time jumps are labelled."
+- Upload the .srt caption file. Watch it in a private window before submitting.
 
-## Claims in the voice-over, checked
-
-Every claim must be true on the day. Re-check each one against the build before upload (PayPal lesson 4).
+## Claims in the video, checked
 
 | Claim | Status | Source |
 |---|---|---|
-| Set up entirely by voice, with numbers read back and a password made for her | Built and tested 29 Nov | `voice_setup.py`, `prompts/setup.md`; phone test 29 Nov |
-| Learns her voice during setup and answers only her | Built; threshold 0.35 set from synthetic voices, real-mic scores still needed | Decision 17; handoff "Known limits" |
-| Sign in by voice | Built 29 Nov (decision 50); **try it on the phone before the shoot** | `voice_setup.py` `sign_in` |
-| Reminder read back, saved only after her yes; Dost speaks first; asks again at +20 and +60 min | Built; flow tested | Decisions 15, 34, 44; `yaad.py` |
-| Never gives a dose | Prompt rule; check on the day with beat 5d | Decision 10; `prompts/shared.md` |
-| Calls family by voice, only numbers from her family list | Built; call placed on 29 Nov phone test | Decision 19; `family.py` |
-| Guardian summary and full log with actions | Built and tested 29 Nov | Decisions 47, 48; `chatlog.py` |
-| Works for blind users and students, in their own language | Built; "Mitra" wake word unreliable in Hindi script | Decisions 2, 23, 34 |
-| Every word written live by Claude, spoken by Sarvam; nothing pre-recorded | True | Decisions 4c, 29 |
-| Android app dials directly and schedules reminder notifications | Built (CallNumber and LocalNotifications plugins) | `mobile/`, `app.js` |
-| "Run it yourself with one command" | **Not yet verified from a fresh clone (handoff item 2).** Verify before upload or drop the line | Handoff "Left before submitting" |
-| APK download link | **Needs Vinay's approval to publish** | Decision 37; handoff "Waiting on Vinay" |
+| Every reply written live by Claude; nothing pre-recorded | True | Decision 4c |
+| Spoken, family-register Kannada; never-say list; word-fix table before speaking | Built | `docs/spoken-kannada-guide.md`, `server/register.py` |
+| Built from Vinay's own conversations with his grandmother | Vinay's own claim; he confirms the wording | Decision 4d |
+| "Lived in Bengaluru for twenty-six years" | From the guide | `spoken-kannada-guide.md`, findings |
+| Waits 1.1 s through pauses; "haa"/"hmm" don't interrupt | Built | Decisions 28, 52 |
+| Owner voice in about 15 s; same person 0.42–0.81, others ≤0.24 | Measured on synthetic voices only. **Re-measure on the phone before the shoot and use those numbers** | Decision 17; `test_voiceprint.py` |
+| Asks again after 20 min and 1 h; "no answer"; never alerts over one miss | Built | Decision 44 |
+| A blind user sets up the whole account by voice | Built and phone-tested 29 Nov | Decision 40 |
+| Class mode listens, then explains | Built | Decision 23 |
+| Family sees a daily summary | Built | Decision 48 |
+| About 2 s to the first word | Measured 1.8–3.5 s in tests; use the number from the shoot day | Server `LATENCY` log |
+| About ₹1.3 per minute | Our calculation from Sarvam and Anthropic prices, 28 Nov; recheck prices | Handoff, business finding |
+| "Children pay for their parents" | Our business model, not yet a paying customer; say it as the plan | Decision 24 |
+| APK link | **Needs Vinay's approval** | Decision 37 |
 
-## Open decisions for Vinay before the shoot
+## Open for Vinay before the shoot
 
-1. Does Gangamma appear (face, voice, first name) in a public video, or a family member playing her?
-2. Approve publishing the APK link and the Railway/Docker run instructions shown at the end.
-3. Use his real phone number for the call scene, or a spare test number (it is not shown on screen either way).
+1. Paste the Round 2 judging criteria and submission screenshots again; check this plan against them.
+2. Who appears on camera: Vinay telling the insight himself (recommended), and which elders and helpers for the cinematic shots.
+3. Gangamma's photo or name in a public video: yes or no.
+4. Pick the voice-over voice by ear.
+5. Approve the APK link on the end card.
