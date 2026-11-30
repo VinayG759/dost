@@ -71,7 +71,7 @@ import voiceprint
 import yaad
 from register import Register
 from reminders import Reminders
-from wake import WakeFilter, WakeGate
+from wake import WakeFilter, WakeGate, name_keys
 
 HERE = Path(__file__).resolve().parent
 # Keys live in .env next to the repo; DOST_ENV_FILE points elsewhere (e.g. a worktree).
@@ -139,7 +139,7 @@ class Profile:
                                   extra_wake_words=extra)  # stops with a clear message if broken
         self.tz = ZoneInfo(self.config.profile["user"]["timezone"])
         if hasattr(self, "class_gate"):
-            self.class_gate.wake_words = {w.lower() for w in self.config.profile["dost"]["wake_words"]}
+            self.class_gate.wake_words = name_keys(self.config.profile["dost"]["wake_words"])
 
 
 PROFILES: dict[str, Profile] = {}

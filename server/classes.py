@@ -20,7 +20,7 @@ from pipecat.frames.frames import Frame, InterimTranscriptionFrame, Transcriptio
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.services.llm_service import FunctionCallParams
 
-from wake import _words
+from wake import name_keys, says_name
 
 
 class ClassNotes:
@@ -68,12 +68,12 @@ class ClassNotes:
 
 class ClassGate:
     def __init__(self, wake_words: list[str]):
-        self.wake_words = {w.lower() for w in wake_words}
+        self.wake_words = name_keys(wake_words)
         self.recording = False
 
     def decide(self, text: str) -> str:
         """'save' (class speech, Dost stays quiet) or 'pass' (on to Claude)."""
-        if self.recording and not (self.wake_words & set(_words(text))):
+        if self.recording and not says_name(text, self.wake_words):
             return "save"
         return "pass"
 
