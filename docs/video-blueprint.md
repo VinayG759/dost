@@ -129,12 +129,12 @@ Three cinematic moments of about 6 seconds each, each with one real Dost line re
 Diagram (one line, animated left to right): phone mic → our server → Sarvam speech-to-text → owner-voice check → Claude → word-fix → Sarvam voice → phone.
 
 Three numbers on screen (all ours, measured):
-- **About 2 seconds** to the first word (honest limit: the target is under 1 s)
+- **2 to 3.5 seconds** to the first word (honest limit: the target is under 1 s; phone test 29 Nov: 1.75–3.6 s)
 - **About ₹1.3 per minute** of conversation
 - **0.42–0.81 vs ≤0.24**: owner-voice scores, same person vs anyone else
 
 **Voice-over 7:**
-> Sarvam hears and speaks, Claude thinks, and our server holds it together: the family Kannada, the owner's voice, the reminders. About a rupee and a half a minute. It still takes about two seconds to answer; we're making it faster. Children pay for their parents. Dost is an Android app; the code is on GitHub.
+> Sarvam hears and speaks, Claude thinks, and our server holds it together: the family Kannada, the owner's voice, the reminders. About a rupee and a half a minute. It still takes two to three seconds to answer; we're making it faster. Children pay for their parents. Dost is an Android app.
 
 End card (5 seconds): GitHub link · APK link (if Vinay approves) · "Everyday access for all".
 
@@ -187,7 +187,8 @@ End card (5 seconds): GitHub link · APK link (if Vinay approves) · "Everyday a
 | A blind user sets up the whole account by voice | Built and phone-tested 29 Nov | Decision 40 |
 | Class mode listens, then explains | Built | Decision 23 |
 | Family sees a daily summary | Built | Decision 48 |
-| About 2 s to the first word | Measured 1.8–3.5 s in tests; use the number from the shoot day | Server `LATENCY` log |
+| 2 to 3 s to the first word | Phone test 29 Nov: 1.75–3.6 s, median about 3.1 s; use the number from the shoot day | `private/phone-test.log`, server `LATENCY` log |
+| Owner-voice scores on screen | **No real-mic scores exist yet**; record two real people on the day, or drop the numbers | Decision 17 |
 | About ₹1.3 per minute | Our calculation from Sarvam and Anthropic prices, 28 Nov; recheck prices | Handoff, business finding |
 | "Children pay for their parents" | Our business model, not yet a paying customer; say it as the plan | Decision 24 |
 | APK link | **Needs Vinay's approval** | Decision 37 |
