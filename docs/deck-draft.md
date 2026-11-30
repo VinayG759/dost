@@ -122,7 +122,7 @@ UNFPA India Ageing Report 2023; National Blindness and Visual Impairment Survey 
 <!-- Slide number: 7 -->
 What works today, and what doesn't yet
 Built and tested
-In progress for Round 2
+Next, for the finale
 Honest limits
 ![preencoded.png](icon LuCircleCheck)
 ![preencoded.png](icon LuLoader)
@@ -138,7 +138,7 @@ Naming a tablet shown to the camera, matched only against the doctor's list; if 
 First word 2 to 3.5 seconds after she stops (phone test, 29 Nov). Our target is under 1 second.
 Owner-voice scores so far come from synthetic voices only: same person 0.42–0.81, others at most 0.24.
 In the web prototype, reminders speak only while the page is open. On Android they use the phone's alarms.
-Our test runs, 28–29 Nov 2026 (server LATENCY log, test_voiceprint.py). The reports and tablet features are being built today (decision 36).
+Our test runs, 28–29 Nov 2026 (server LATENCY log, test_voiceprint.py). Reports and tablets come next, for the finale (decision 36).
 7
 
 <!-- Slide number: 8 -->

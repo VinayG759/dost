@@ -33,7 +33,7 @@ Deck: `docs/deck/dost-deck.pptx` and `docs/deck/dost-deck.pdf` (10 slides).
 | 6 | Blind users set up the whole account by voice; language chosen at setup | B | Decisions 2, 40; phone-tested 29 Nov |
 | 6 | Class mode listens in class, then talks it through in their language | B | Decision 23; test plan G |
 | 7 | Built and tested: reminders, owner voice, voice setup, calling family, guardian summary and log, class mode | B | Handoff test plan; brief from Dost 3 (30 Nov) |
-| 7 | In progress: two reports compared; tablet named against the doctor's list, asks for the strip if two look alike | B | Decision 36. **Change to "in the Round 2 build" only after Dost 3 confirms they work** |
+| 7 | Next, for the finale: two reports compared; tablet named against the doctor's list, asks for the strip if two look alike | R | Decision 36: dropped from Round 2 on 30 Nov; planned for the finale |
 | 7 | 2 to 3.5 s to the first word (phone test 29 Nov; measured 1.75–3.6 s, median about 3.1 s); target under 1 s | B | `private/phone-test.log`, server LATENCY log; `docs/video-blueprint.md` |
 | 7 | Owner-voice scores on synthetic voices only: same 0.42–0.81, others ≤0.24 | B | `test_voiceprint.py`; README. No real-mic numbers yet |
 | 7 | Web prototype speaks reminders only while open; Android uses phone alarms | B / R | README (web: built); Android alarms: our plan |
