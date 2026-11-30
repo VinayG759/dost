@@ -53,14 +53,15 @@ Picture: phone screen recording; nobody touches the phone. One labelled time jum
 
 ## 5. Her reports (1:05–1:40)
 
-Picture: on screen first, small: **"Sample reports from the internet, not Gangamma's."** Two reports side by side for 2 seconds, then the phone.
+Picture: the earlier report for 2 seconds, labelled small **"Earlier report: a sample from the internet"**, then the phone. Her real report's name, ID and any personal details are **blurred** whenever it's on screen.
 
-**Voice-over 4** (over the reports):
-> Her grandson added her last two blood-sugar reports to her account.
+**Voice-over 4** (over the earlier report):
+> Her grandson added her last blood-sugar report to her account.
 
 | Who | Says | Caption |
 |---|---|---|
-| Gangamma | ಮನಸಾ, ಇವತ್ತು ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿದ್ದೆ. ರಿಪೋರ್ಟ್ ತೋರಿಸಿದೆ. ಹಿಂದಿನ ಸಲಕ್ಕಿಂತ ಏನಾದ್ರೂ ಬದಲಾಗಿದ್ಯಾ? | Manasa, I went to the hospital today and showed my report. Has anything changed since last time? |
+| Gangamma | ಮನಸಾ, ಇವತ್ತು ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿದ್ದೆ. ಇದು ಇವತ್ತಿನ ರಿಪೋರ್ಟ್, ನೋಡು. ಹಿಂದಿನ ಸಲಕ್ಕಿಂತ ಏನಾದ್ರೂ ಬದಲಾಗಿದ್ಯಾ? | Manasa, I went to the hospital today. This is today's report, look. Has anything changed since last time? |
+| *Picture* | (she holds the report up; the camera opens by itself and takes the photo) | |
 | Manasa (live) | *should:* say what changed, value by value ("your sugar was 180 last time, now it's 140"); never what it means medically; say the doctor will explain | |
 | Gangamma | ಸರಿ ಬಿಡು, ಒಳ್ಳೇದು. | Okay, that's good. |
 
