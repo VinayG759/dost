@@ -1,0 +1,21 @@
+Dost
+Copyright (c) 2026 Vinay G. Licensed under the MIT License (see LICENSE).
+
+Dost is built on these open-source projects, used under their own licenses:
+
+- Pipecat (https://github.com/pipecat-ai/pipecat): the real-time voice pipeline,
+  BSD 2-Clause License. Installed from PyPI (server/requirements.txt); its Silero
+  voice-activity model (MIT License) and Smart Turn model come with it.
+- WeSpeaker (https://github.com/wenet-e2e/wespeaker): the speaker-embedding model
+  that recognises the owner's voice (voxceleb_resnet34_LM, ONNX export from the
+  sherpa-onnx releases). Apache License, Version 2.0. The model file is not stored
+  in this repository; server/fetch_model.py downloads it and checks its sha256.
+- Capacitor (https://capacitorjs.com): the Android app shell in mobile/,
+  MIT License.
+
+Speech-to-text and the voice (Sarvam AI) and the language model (Anthropic
+Claude) are paid services called through their APIs with your own keys. They are
+not part of this repository and are governed by their providers' terms.
+
+docs/spoken-kannada-guide.md and the prompts in server/prompts/ are original work
+of this project.

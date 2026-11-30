@@ -125,3 +125,7 @@ python -m venv .venv
 - It never gives a dose and never diagnoses. It repeats only what the doctor said.
 - It saves medicines by the user's own names for them, never chemical names.
 - It never pretends: anything it can't do yet, it says so.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party parts and their licenses are listed in [NOTICE](NOTICE). To help, read [CONTRIBUTING.md](CONTRIBUTING.md); to report a security problem, see [SECURITY.md](SECURITY.md).

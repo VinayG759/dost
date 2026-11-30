@@ -23,3 +23,7 @@ server/models/
 
 # client build tools
 client/node_modules/
+
+# video exports and recordings
+*.mp4
+*.mov
